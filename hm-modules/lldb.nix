@@ -1,27 +1,27 @@
 { config, lib, pkgs, ... }:
 
-# Rust's LLDB formatters have no BTreeMap/BTreeSet provider: the generic
-# struct summary reads the spare MaybeUninit slots of a B-tree node as
-# initialized Strings/Vecs and allocates their garbage lengths. CodeLLDB grows
-# until the host hangs. The formatter below walks only initialized slots and
-# never descends into a MaybeUninit.
+# Rust's LLDB formatters trust the memory they format: stale heap words in
+# spare Vec capacity, past-the-end iterator pointers or unused B-tree slots get
+# read as String lengths and allocated, or listed as that many children.
+# CodeLLDB grows until the host hangs. rust_guard.py replaces those formatters
+# with ones whose cost is bounded whatever the memory holds.
 let
-  btreeFormatter = "${config.xdg.configHome}/lldb/rust_btree.py";
+  rustGuard = "${config.xdg.configHome}/lldb/rust_guard.py";
 
   # Remote VS Code settings apply to every workspace opened on this machine.
   managedSettings = pkgs.writeText "vscode-machine-settings.json" (builtins.toJSON {
     "go.toolsGopath" = "";
     "go.formatTool" = "goimports";
     "github.copilot.nextEditSuggestions.enabled" = true;
-    "lldb.launch.initCommands" = [ "command script import ${btreeFormatter}" ];
+    "lldb.launch.initCommands" = [ "command script import ${rustGuard}" ];
     "lldb.evaluateForHovers" = false;
   });
 
   settingsFile = "${config.home.homeDirectory}/.vscode-server/data/Machine/settings.json";
 in
 {
-  xdg.configFile."lldb/rust_btree.py" = {
-    source = ../files/lldb/rust_btree.py;
+  xdg.configFile."lldb/rust_guard.py" = {
+    source = ../files/lldb/rust_guard.py;
     force = true;
   };
 
