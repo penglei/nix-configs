@@ -165,8 +165,9 @@ in
     # ctrl + cmd - 1  : ${yabai} -m window --display 1 --focus
     # ctrl + cmd - 2  : ${yabai} -m window --display 2 --focus
 
-    # resize window
-    ralt - r : ${yabai} -m space --balance # resize windows defaultly
+    # rebuild bsp tree: reset sizes and drop stale ghost nodes
+    # (--balance only resets split ratios and cannot fix a space stuck at half screen)
+    ralt - r : l=$(${yabai} -m query --spaces --space | ${jq} -r '.type'); ${yabai} -m space --layout float && ${yabai} -m space --layout "$l"
     ralt - w : ${yabai} -m window --resize top:0:-100 --resize bottom:0:100
     ralt - s : ${yabai} -m window --resize top:0:100 --resize bottom:0:-100
     ralt - a : ${yabai} -m window --resize left:-100:0 --resize right:100:0
