@@ -62,6 +62,37 @@ in
             source $HOME/.zshlocal-first
           fi
         '';
+        # Alacritty has no shell integration, so modes enabled by a remote TUI
+        # (mouse reporting, bracketed paste, kitty keyboard stack, alt screen,
+        # DEC line-drawing charset) survive an ssh session killed by a network
+        # drop. Reset them as soon as ssh returns.
+        # https://github.com/alacritty/alacritty/issues/5949
+        zshConfigSshModeReset = lib.mkOrder 900 ''
+          _alacritty_reset_tty_modes() {
+            # Multiplexers own their own mode state; emitting these into a pane
+            # would desync them instead of fixing the outer terminal.
+            [[ -z $TMUX && -z $STY ]] || return 0
+            [[ -n $ALACRITTY_WINDOW_ID || $TERM == alacritty* ]] || return 0
+
+            printf '\033[?2026l'                          # end synchronized output / flush
+            printf '\017'                                 # SI: active charset back to G0
+            printf '\033[?1049l'                          # leave alternate screen
+            printf '\033[?1000l\033[?1002l\033[?1003l'   # mouse tracking
+            printf '\033[?1005l\033[?1006l\033[?1007h'   # mouse encodings / alt scroll
+            printf '\033[?1004l\033[?2004l'               # focus tracking / bracketed paste
+            printf '\033[?25h\033[?1l\033[?6l\033[?7h'   # cursor / cursor keys / origin / wrap
+            printf '\033[4l\033[0 q\033[m'                # insert mode / cursor style / SGR
+            printf '\033>\033)B\033*B\033+B\033(B'        # numeric keypad / all charsets ASCII
+            printf '\033[<4096u'                          # clear kitty keyboard mode stack
+          }
+
+          ssh() {
+            command ssh "$@"
+            local rc=$?
+            _alacritty_reset_tty_modes
+            return $rc
+          }
+        '';
         zshConfig = lib.mkOrder 1000 ''
           bindkey "^U" backward-kill-line
           bindkey -M menuselect '^[[Z' reverse-menu-complete
@@ -83,6 +114,7 @@ in
       in
       lib.mkMerge [
         zshConfigEarlyInit
+        zshConfigSshModeReset
         zshConfig
       ];
 
