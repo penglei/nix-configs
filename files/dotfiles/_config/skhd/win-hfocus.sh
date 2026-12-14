@@ -4,7 +4,7 @@
 
 basic_floating_filter='.["is-floating"]==true'
 #not_wecom_meeting_pop_excluder='((.app|test("WeCom|TencentMeeting")) and .subrole=="AXSystemDialog" and (.frame.h<150 or .frame.w<250)|not)'
-not_wecom_meeting_pop_excluder='((.app|test("WeCom|TencentMeeting")) and .subrole=="AXSystemDialog"'
+not_wecom_meeting_pop_excluder='((.app|test("WeCom|TencentMeeting")) and .subrole=="AXSystemDialog"|not)'
 
 # not_calculator='(.app|test("Calculator")|not)'
 

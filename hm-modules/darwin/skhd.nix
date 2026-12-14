@@ -13,6 +13,18 @@ let
   alacritty = "${pkgs.alacritty}/bin/alacritty";
   sketchybar = "${pkgs.sketchybar}/bin/sketchybar";
   jq = "${pkgs.jq}/bin/jq";
+  # skhd aborts at startup while macOS Secure Keyboard Entry is held by another
+  # process; KeepAlive turns that into a crash loop. Wait until it is released.
+  skhd_launcher = pkgs.writeShellScript "skhd-launcher" ''
+    while :; do
+      if /usr/bin/python3 -c 'import ctypes; c = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon"); c.IsSecureEventInputEnabled.restype = ctypes.c_bool; raise SystemExit(0 if c.IsSecureEventInputEnabled() else 1)'; then
+        sleep 2
+      else
+        break
+      fi
+    done
+    exec ${skhd}
+  '';
 in
 {
   # https://ss64.com/osx/launchctl.html
@@ -20,7 +32,7 @@ in
     enable = true;
 
     config = {
-      ProgramArguments = [ skhd ];
+      ProgramArguments = [ "${skhd_launcher}" ];
       EnvironmentVariables = {
         "PATH" = config.launch_agent_common.path_env;
         "SHELL" = "/bin/sh";
