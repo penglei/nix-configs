@@ -39,6 +39,9 @@
   };
   services.timesyncd.enable = true;
 
+  # Allow prebuilt dynamically linked binaries (e.g. VS Code server)
+  programs.nix-ld.enable = true;
+
   systemd.network.networks."10-static-ipv6-route" = {
     matchConfig.Name = "ens5";
 
