@@ -116,7 +116,9 @@ in {
 
           ct direction reply return
 
-          # meta nfproto ipv6 return
+          # IPv6 is not proxied; don't mark it either, or the fwmark policy
+          # route would deliver it to lo instead of forwarding it.
+          meta nfproto ipv6 return comment "ipv6 is not proxied"
 
           fib daddr type local meta l4proto { tcp, udp } th dport ${TPROXY_PORT} \
             reject with icmpx type host-unreachable \
@@ -159,11 +161,6 @@ in {
             counter \
             accept comment "proxy"
 
-          meta l4proto { tcp, udp } meta mark ${PROXY_FWMARK} \
-            tproxy ip6 to [::1]:${TPROXY_PORT} \
-            counter \
-            accept comment "proxy"
-
         }
 
         # chain output-proxygate {
@@ -180,14 +177,8 @@ in {
           #udp dport 6881 return comment "torrent p2p remote port"
           #udp sport 51413 return comment "torrent p2p local port"
 
-          # meta nfproto ipv6 accept
-
-          #No IPv6 NAT is used, so there's no IPv6-based local area network, all nodes connect directly and we can't dinstict 'internal'.
-          # However, as a router, we need to understand routing for home subnets.
-          # Directly using dynamic IPv6 PD (Prefix Delegation) for judgment would make rule maintenance cumbersome:
-          # reload after pppd restarted is required. Therefore, we take a simplified approach - assuming all internal Ethernet networks
-          # can connect directly without requiring forwarding.
-          meta nfproto ipv6 oifname != "${OUT_INTERFACE}" accept;
+          # IPv6 is not proxied: the router's own ipv6 output goes direct.
+          meta nfproto ipv6 accept comment "ipv6 is not proxied"
 
           fib daddr type local \
             counter accept \

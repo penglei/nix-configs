@@ -54,7 +54,8 @@ in {
   environment.systemPackages = [ pkgs.dhcpcd ];
 
   systemd.services.dhcpcd-pd = {
-    enable = lib.mkDefault true;
+    # Disabled: no IPv6 prefix is requested, so br-lan gets no global IPv6 address.
+    enable = lib.mkDefault false;
     description = "DHCP Client configured for ipv6 only";
 
     wantedBy = [
