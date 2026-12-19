@@ -4,6 +4,11 @@
 #             They choose between current-line and fixed alternatives.
 #   line-*    outbound paths that dial a server.
 #   _dial-*   inner layers of a chained path, not meant to be selected.
+#
+# The proxies of a subscription, tagged "line-<subscription>/<proxy>", and the
+# selector "line-<subscription>" over them are not written here: the service
+# adds them from the subscriptions of the sops document sing-box/proxies when
+# it starts (hack/merge-proxies.jq).
 let lib = import "lib.ncl" in
 let hk-alpha-site = {
   type = "shadowtls",
@@ -37,18 +42,18 @@ in
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-airport",
+      "line-hk-alpha-via-flowercloud",
     ],
-    default = "line-hk-alpha-via-airport",
+    default = "line-hk-alpha-via-flowercloud",
   },
   {
     tag = "select-dns",
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-airport",
+      "line-hk-alpha-via-flowercloud",
     ],
-    default = "line-hk-alpha-via-airport",
+    default = "line-hk-alpha-via-flowercloud",
   },
   {
     tag = "select-ipv4",
@@ -64,40 +69,42 @@ in
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-airport",
+      "line-hk-alpha-via-flowercloud",
     ],
-    default = "line-hk-alpha-via-airport",
+    default = "line-hk-alpha-via-flowercloud",
     interrupt_exist_connections = false,
   },
 
-  # The current line, chosen by hand. Every line is listed here.
+  # The current line, chosen by hand. Every line is listed here: the
+  # hand-maintained ones and one selector per subscription.
   {
     tag = "current-line",
     type = "selector",
     outbounds = [
-      "line-airport",
+      "line-flowercloud",
+
       "line-kafka-california",
 
       #chains
-      "line-hk-alpha-via-airport",
+      "line-hk-alpha-via-flowercloud",
 
       #hk-alpha server
       "line-hk-alpha",
     ],
-    default = "line-airport",
+    default = "line-flowercloud",
     interrupt_exist_connections = false,
   },
 
 ##relays {
   ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:23490" %h %p' x.x.x.x uname -a
   {
-    tag = "line-hk-alpha-via-airport",
-    detour = "_dial-hk-alpha-via-airport",
+    tag = "line-hk-alpha-via-flowercloud",
+    detour = "_dial-hk-alpha-via-flowercloud",
   }
   & ss-wrapper,
   {
-    tag = "_dial-hk-alpha-via-airport",
-    detour = "line-airport",
+    tag = "_dial-hk-alpha-via-flowercloud",
+    detour = "line-flowercloud", #the proxy chosen in that subscription
   }
   & hk-alpha-site,
 
@@ -131,14 +138,6 @@ in
         enabled = true
       },
     },
-  },
-
-  # The airport's Shadowsocks node. Its fields come from the "airport" entry
-  # of the JSON document `sing-box/proxies` in sops; `port` there becomes
-  # `server_port` when the document is merged.
-  {
-    tag = "line-airport",
-    type = "shadowsocks",
   },
 
   #direct reference

@@ -59,7 +59,8 @@ in
     "sing-box/hk-alpha/address"
     "sing-box/hk-alpha/shadowtls/server_name"
 
-    # one JSON document with the server-specific fields of the line-* outbounds
+    # one JSON document: the fields of the line-* outbounds and, by
+    # subscription, the proxies the service turns into outbounds
     "sing-box/proxies"
   ];
 
@@ -91,7 +92,6 @@ in
     #  ln -sf ${./templates/rule_exts} $STATE_DIRECTORY/rule_exts
     #'';
     preStart = ''
-      #TODO PathModified: https://systemd-book.junmajinlong.com/systemd_path.html
       # Always point rule_exts at the running generation: with dirty.lock set
       # the old link would outlive its store path and sing-box could not start.
       rm -f ''${STATE_DIRECTORY}/rule_exts;
@@ -106,21 +106,13 @@ in
         sed "s/<CHINA-DNS-SERVER>/''${CHINA_DNS_SERVER:-119.29.29.29}/" \
             ${configFilePath} > $STATE_DIRECTORY/config.json
 
-        # The secret is one JSON document keyed by line name; its fields are
-        # merged into the skeleton of the outbound tagged "line-<name>".
-        # jq's `*` merges objects recursively, so a nested `tls.reality` in the
-        # secret lands in the outbound's own `tls.reality`. A `port` field is
-        # written as sing-box's numeric `server_port`.
-        jq --slurpfile proxies ${proxiesSecret} '
-          ($proxies[0]
-           | map_values(
-               if type == "object" and has("port")
-               then .server_port = (.port | tonumber) | del(.port)
-               else . end
-             )
-           | with_entries(.key = "line-" + .key)) as $byTag
-          | .outbounds |= map(if $byTag[.tag] then . * $byTag[.tag] else . end)
-        ' $STATE_DIRECTORY/config.json > $STATE_DIRECTORY/config.json.tmp
+        # The secret is one JSON document. The fields of its hand-maintained
+        # lines are merged into the skeletons of their line-* outbounds, and
+        # every subscription becomes a group of outbounds with a selector
+        # over them; see hack/merge-proxies.jq.
+        jq --slurpfile proxies ${proxiesSecret} \
+           -f ${./sing-box/hack/merge-proxies.jq} \
+           $STATE_DIRECTORY/config.json > $STATE_DIRECTORY/config.json.tmp
         mv $STATE_DIRECTORY/config.json.tmp $STATE_DIRECTORY/config.json
       fi
     '';

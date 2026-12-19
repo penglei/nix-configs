@@ -1,4 +1,6 @@
-.PHONY: build rsync
+.PHONY: build rsync subscribe
+
+SHELL=bash
 
 build:
 	@./hack/build.sh
@@ -6,6 +8,17 @@ build:
 #render a ad-hoc config in local for debugging or developing
 render: build
 	@./hack/render.sh
+
+#fetch a subscription and store its proxies in the sops document sing-box/proxies
+#
+#❯ make subscribe NAME=flowercloud URL='https://…'
+NAME ?=
+URL ?=
+subscribe:
+	@if [ -z "$(NAME)" ] || [ -z "$(URL)" ]; then \
+		echo "usage: make subscribe NAME=<subscription> URL=<url>"; exit 1; \
+	fi
+	@set -o pipefail; curl -fsSL "$(URL)" | python3 hack/subscribe.py | ./hack/put-subscription.sh "$(NAME)"
 
 #sync rendered output to a server
 #

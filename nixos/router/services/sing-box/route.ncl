@@ -31,7 +31,7 @@ in
     # ##for developing
     # {
     #   inbound = "mixed-proxy",
-    #   outbound = "line-hk-alpha-via-airport",
+    #   outbound = "line-hk-alpha-via-flowercloud",
     # },
 
     #performs protocol, domain and client sniffing

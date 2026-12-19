@@ -42,27 +42,20 @@ replace_from_secrets "sing-box/hk-alpha/address"
 replace_from_secrets "sing-box/hk-alpha/shadowtls/server_name"
 
 
-# Merge the JSON secret keyed by line name into the outbound skeletons, the
-# same way the service's preStart does.
-function merge_lines_from_secrets() {
+# Merge the JSON document at the key path into the outbounds, the way the
+# service's preStart does.
+function merge_proxies_from_secrets() {
 	local key_path="$1"
-	local yq_key_path
-	yq_key_path=$(printf '%s' "$key_path" | tr "/" ".")
 	local value
-	value=$(sops -d "${project_root}/secrets/secrets.yaml" | yq ".${yq_key_path}")
-	jq --argjson lines "$value" '
-		($lines
-		 | map_values(
-			 if type == "object" and has("port")
-			 then .server_port = (.port | tonumber) | del(.port)
-			 else . end
-		 )
-		 | with_entries(.key = "line-" + .key)) as $byTag
-		| .outbounds |= map(if $byTag[.tag] then . * $byTag[.tag] else . end)
-	' "$main_config" >"$main_config.tmp"
+	#The document is a JSON string in the YAML file; the string may be quoted
+	#or written as a block, so it is read as JSON rather than by its key path.
+	value=$(sops -d "${project_root}/secrets/secrets.yaml" | yq -o=json '.' |
+		jq -r --arg key "$key_path" 'getpath($key | split("/"))')
+	jq --slurpfile proxies <(printf '%s' "$value") \
+		-f hack/merge-proxies.jq "$main_config" >"$main_config.tmp"
 	mv "$main_config.tmp" "$main_config"
 }
 
-merge_lines_from_secrets "sing-box/proxies"
+merge_proxies_from_secrets "sing-box/proxies"
 
 echo "render completed."

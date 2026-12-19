@@ -2,3 +2,4 @@ result
 /local
 .envrc
 *.pyc
+*-subscribe-*.txt
