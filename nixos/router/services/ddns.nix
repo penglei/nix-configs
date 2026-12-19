@@ -71,9 +71,9 @@ in {
         # StateDirectory = "ddns"; #/var/lib/ddns
         # StateDirectoryMode = "0700";
 
-        # env is just available for process(child), not for parent to run.
-        # ExecStart = "${pkgs.bash}/bin/bash ${entrypoint}";
-        ExecStart = "${entrypoint}";
+        # /run/secrets is mounted noexec by sops-nix, so the script must be run
+        # through bash instead of being executed directly.
+        ExecStart = "${pkgs.bash}/bin/bash ${entrypoint}";
         Restart = "on-failure";
         RestartSec = "30s";
       };
