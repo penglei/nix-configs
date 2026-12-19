@@ -1,3 +1,9 @@
+# Naming:
+#   select-*  entry selectors, one per traffic scenario (LAN IPv4, LAN IPv6,
+#             DNS, sing-box's own downloads); route rules point at these.
+#             They choose between current-line and fixed alternatives.
+#   line-*    outbound paths that dial a server.
+#   _dial-*   inner layers of a chained path, not meant to be selected.
 let lib = import "lib.ncl" in
 let hk-alpha-site = {
   type = "shadowtls",
@@ -22,85 +28,118 @@ let ss-wrapper = {
 }
 in
 [
+  # Scenario selectors: one per kind of traffic, each choosing between the
+  # current line (current-line) and the lines that scenario needs as fixed
+  # alternatives. New lines go into current-line only.
   {
     #internal bootstrap proxy, e.g. download rule_set from github
-    tag = "bootstrap-proxy",
+    tag = "select-bootstrap",
     type = "selector",
     outbounds = [
-      "relay-to-hk-alpha",
-      "hk-alpha-ss-on-shadowtls",
-      "subscribes",
+      "current-line",
+      "line-hk-alpha-via-airport",
     ],
-    default = "relay-to-hk-alpha",
+    default = "line-hk-alpha-via-airport",
   },
   {
-    tag = "dns-proxy",
+    tag = "select-dns",
     type = "selector",
     outbounds = [
-      "relay-to-hk-alpha",
-      "subscribes",
+      "current-line",
+      "line-hk-alpha-via-airport",
     ],
-    default = "relay-to-hk-alpha",
+    default = "line-hk-alpha-via-airport",
   },
   {
-    tag = "ipv4-proxy",
+    tag = "select-ipv4",
     type = "selector",
     outbounds = [
-      # subscribes
-      "flowercloud-ss",
+      "current-line",
+    ],
+    default = "current-line",
+    interrupt_exist_connections = false,
+  },
+  {
+    tag = "select-ipv6",
+    type = "selector",
+    outbounds = [
+      "current-line",
+      "line-hk-alpha-via-airport",
+    ],
+    default = "line-hk-alpha-via-airport",
+    interrupt_exist_connections = false,
+  },
+
+  # The current line, chosen by hand. Every line is listed here.
+  {
+    tag = "current-line",
+    type = "selector",
+    outbounds = [
+      "line-airport",
+      "line-kafka-california",
 
       #chains
-      "relay-to-hk-alpha",
+      "line-hk-alpha-via-airport",
 
       #hk-alpha server
-      "hk-alpha-ss-on-shadowtls",
+      "line-hk-alpha",
     ],
-    default = "flowercloud-ss",
-    interrupt_exist_connections = false,
-  },
-  {
-    tag = "ipv6-proxy",
-    type = "selector",
-    outbounds = [
-      "relay-to-hk-alpha",
-    ],
-    default = "relay-to-hk-alpha",
-    interrupt_exist_connections = false,
-  },
-  {
-    tag = "subscribes",
-    type = "selector",
-    outbounds = [
-      "flowercloud-ss",
-      # "clashcloud-ss",
-    ],
-    default = "flowercloud-ss",
+    default = "line-airport",
     interrupt_exist_connections = false,
   },
 
-  ##relays {
+##relays {
   ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:23490" %h %p' x.x.x.x uname -a
   {
-    tag = "relay-to-hk-alpha",
-    detour = "_chain-hk-alpha-shadowtls",
+    tag = "line-hk-alpha-via-airport",
+    detour = "_dial-hk-alpha-via-airport",
   }
   & ss-wrapper,
   {
-    tag = "_chain-hk-alpha-shadowtls",
-    detour = "subscribes",
+    tag = "_dial-hk-alpha-via-airport",
+    detour = "line-airport",
   }
   & hk-alpha-site,
 
   ##hk-alpha provides ipv4 only {
   (
     {
-      tag = "hk-alpha-ss-on-shadowtls",
-      detour = "_out-hk-alpha-shadowtls", # 绕道进行shadowtls包装传输
+      tag = "line-hk-alpha",
+      detour = "_dial-hk-alpha", # 绕道进行shadowtls包装传输
     }
     & ss-wrapper
   ),
-  ({ tag = "_out-hk-alpha-shadowtls" } & hk-alpha-site),
+  ({ tag = "_dial-hk-alpha" } & hk-alpha-site),
   ##}
+
+  # VLESS + Reality + uTLS + Vision. Only the protocol shape lives here:
+  # the server-specific fields (server, server_port, uuid, tls.server_name,
+  # tls.reality.*) are in the "kafka-california" entry of the JSON document
+  # `sing-box/proxies` in sops, and are merged into this object when the
+  # service starts.
+  {
+    tag = "line-kafka-california",
+    type = "vless",
+    flow = "xtls-rprx-vision",
+    tls = {
+      enabled = true,
+      utls = {
+        enabled = true,
+        fingerprint = "chrome",
+      },
+      reality = {
+        enabled = true
+      },
+    },
+  },
+
+  # The airport's Shadowsocks node. Its fields come from the "airport" entry
+  # of the JSON document `sing-box/proxies` in sops; `port` there becomes
+  # `server_port` when the document is merged.
+  {
+    tag = "line-airport",
+    type = "shadowsocks",
+  },
 
   #direct reference
   {
@@ -108,4 +147,3 @@ in
     type = "direct",
   }
 ]
-@ (import "./subscribes/a.ncl")

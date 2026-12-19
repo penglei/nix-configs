@@ -80,7 +80,7 @@ fun value =>
           # path = "/dns-query", #default
           domain_resolver = "cn-dns", # 建连接前resolver自身的域名需要先解析好。
 
-          detour = "dns-proxy", #dns请求本身走国外
+          detour = "select-dns", #dns请求本身走国外
         },
 
         #代理内部使用的dns resolver，可提供给sing-box进程内使用，如:

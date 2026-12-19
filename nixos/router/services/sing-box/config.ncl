@@ -8,7 +8,7 @@
   http_clients = [
     {
       tag = "bootstrap-http",
-      detour = "bootstrap-proxy",
+      detour = "select-bootstrap",
     }
   ],
   route = import "./route.ncl",

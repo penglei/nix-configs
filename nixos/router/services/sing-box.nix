@@ -50,6 +50,7 @@ let
         cp $out/config.json $out/template.txt
       '';
   PPPoEDNSServersFile = "/var/lib/pppoe/dns-servers";
+  proxiesSecret = config.sops.secrets."sing-box/proxies".path;
 in
 {
 
@@ -58,17 +59,8 @@ in
     "sing-box/hk-alpha/address"
     "sing-box/hk-alpha/shadowtls/server_name"
 
-    "proxies/subscribe-a/common/server"
-    "proxies/subscribe-a/server1/port"
-    "proxies/subscribe-a/common/method"
-    "proxies/subscribe-a/common/password"
-    "proxies/subscribe-a/common/plugin"
-    "proxies/subscribe-a/common/plugin_opts"
-
-    "proxies/subscribe-b/server1/addr"
-    "proxies/subscribe-b/common/port"
-    "proxies/subscribe-b/common/method"
-    "proxies/subscribe-b/common/password"
+    # one JSON document with the server-specific fields of the line-* outbounds
+    "sing-box/proxies"
   ];
 
   sops.templates."${configFile}" = {
@@ -90,6 +82,7 @@ in
       iproute2
       nftables
       bash
+      jq
     ];
     #preStart = ''
     #  echo "working directory: $(pwd)"
@@ -112,6 +105,23 @@ in
         CHINA_DNS_SERVER="$(head -n 1 ${PPPoEDNSServersFile} | tr -d \\\n)"
         sed "s/<CHINA-DNS-SERVER>/''${CHINA_DNS_SERVER:-119.29.29.29}/" \
             ${configFilePath} > $STATE_DIRECTORY/config.json
+
+        # The secret is one JSON document keyed by line name; its fields are
+        # merged into the skeleton of the outbound tagged "line-<name>".
+        # jq's `*` merges objects recursively, so a nested `tls.reality` in the
+        # secret lands in the outbound's own `tls.reality`. A `port` field is
+        # written as sing-box's numeric `server_port`.
+        jq --slurpfile proxies ${proxiesSecret} '
+          ($proxies[0]
+           | map_values(
+               if type == "object" and has("port")
+               then .server_port = (.port | tonumber) | del(.port)
+               else . end
+             )
+           | with_entries(.key = "line-" + .key)) as $byTag
+          | .outbounds |= map(if $byTag[.tag] then . * $byTag[.tag] else . end)
+        ' $STATE_DIRECTORY/config.json > $STATE_DIRECTORY/config.json.tmp
+        mv $STATE_DIRECTORY/config.json.tmp $STATE_DIRECTORY/config.json
       fi
     '';
     postStart = ''

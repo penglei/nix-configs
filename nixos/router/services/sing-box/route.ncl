@@ -31,7 +31,7 @@ in
     # ##for developing
     # {
     #   inbound = "mixed-proxy",
-    #   outbound = "relay-to-hk-alpha",
+    #   outbound = "line-hk-alpha-via-airport",
     # },
 
     #performs protocol, domain and client sniffing
@@ -102,7 +102,7 @@ in
     {
       inbound = "mixed-proxy",
       rule_set = ["geosite-geolocation-!cn", "site-proxy"],
-      outbound = "ipv4-proxy"
+      outbound = "select-ipv4"
     },
 
     #代理IPv4
@@ -113,7 +113,7 @@ in
         { ip_version = 4 },
         proxy_rules,
       ],
-      outbound = "ipv4-proxy"
+      outbound = "select-ipv4"
     },
 
     #代理 IPv6
@@ -124,7 +124,7 @@ in
         { ip_version = 6 },
         proxy_rules,
       ],
-      outbound = "ipv6-proxy"
+      outbound = "select-ipv6"
     },
   ],
   final = "out-direct", #Default outbound tag. the first outbound will be used if empty.

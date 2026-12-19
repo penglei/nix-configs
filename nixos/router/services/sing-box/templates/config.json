@@ -48,7 +48,7 @@
         "type": "udp"
       },
       {
-        "detour": "dns-proxy",
+        "detour": "select-dns",
         "domain_resolver": "cn-dns",
         "server": "dns.quad9.net",
         "server_port": 443,
@@ -71,7 +71,7 @@
   },
   "http_clients": [
     {
-      "detour": "bootstrap-proxy",
+      "detour": "select-bootstrap",
       "tag": "bootstrap-http"
     }
   ],
@@ -127,69 +127,70 @@
   },
   "outbounds": [
     {
-      "default": "relay-to-hk-alpha",
+      "default": "line-hk-alpha-via-airport",
       "outbounds": [
-        "relay-to-hk-alpha",
-        "hk-alpha-ss-on-shadowtls",
-        "subscribes"
+        "current-line",
+        "line-hk-alpha-via-airport"
       ],
-      "tag": "bootstrap-proxy",
+      "tag": "select-bootstrap",
       "type": "selector"
     },
     {
-      "default": "relay-to-hk-alpha",
+      "default": "line-hk-alpha-via-airport",
       "outbounds": [
-        "relay-to-hk-alpha",
-        "subscribes"
+        "current-line",
+        "line-hk-alpha-via-airport"
       ],
-      "tag": "dns-proxy",
+      "tag": "select-dns",
       "type": "selector"
     },
     {
-      "default": "flowercloud-ss",
+      "default": "current-line",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "flowercloud-ss",
-        "relay-to-hk-alpha",
-        "hk-alpha-ss-on-shadowtls"
+        "current-line"
       ],
-      "tag": "ipv4-proxy",
+      "tag": "select-ipv4",
       "type": "selector"
     },
     {
-      "default": "relay-to-hk-alpha",
+      "default": "line-hk-alpha-via-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "relay-to-hk-alpha"
+        "current-line",
+        "line-hk-alpha-via-airport"
       ],
-      "tag": "ipv6-proxy",
+      "tag": "select-ipv6",
       "type": "selector"
     },
     {
-      "default": "flowercloud-ss",
+      "default": "line-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "flowercloud-ss"
+        "line-airport",
+        "line-kafka-california",
+        "line-hk-alpha-via-airport",
+        "line-hk-alpha"
       ],
-      "tag": "subscribes",
+      "tag": "current-line",
       "type": "selector"
     },
     {
-      "detour": "_chain-hk-alpha-shadowtls",
+      "detour": "_dial-hk-alpha-via-airport",
       "method": "2022-blake3-aes-128-gcm",
       "multiplex": {
         "enabled": true
       },
       "password": "<PLACEHOLDER:main-password>",
-      "tag": "relay-to-hk-alpha",
+      "tag": "line-hk-alpha-via-airport",
       "type": "shadowsocks"
     },
     {
-      "detour": "subscribes",
+      "detour": "line-airport",
       "password": "<PLACEHOLDER:main-password>",
       "server": "<PLACEHOLDER:sing-box/hk-alpha/address>",
       "server_port": 443,
-      "tag": "_chain-hk-alpha-shadowtls",
+      "tag": "_dial-hk-alpha-via-airport",
       "tls": {
         "enabled": true,
         "server_name": "<PLACEHOLDER:sing-box/hk-alpha/shadowtls/server_name>",
@@ -202,20 +203,20 @@
       "version": 3
     },
     {
-      "detour": "_out-hk-alpha-shadowtls",
+      "detour": "_dial-hk-alpha",
       "method": "2022-blake3-aes-128-gcm",
       "multiplex": {
         "enabled": true
       },
       "password": "<PLACEHOLDER:main-password>",
-      "tag": "hk-alpha-ss-on-shadowtls",
+      "tag": "line-hk-alpha",
       "type": "shadowsocks"
     },
     {
       "password": "<PLACEHOLDER:main-password>",
       "server": "<PLACEHOLDER:sing-box/hk-alpha/address>",
       "server_port": 443,
-      "tag": "_out-hk-alpha-shadowtls",
+      "tag": "_dial-hk-alpha",
       "tls": {
         "enabled": true,
         "server_name": "<PLACEHOLDER:sing-box/hk-alpha/shadowtls/server_name>",
@@ -226,28 +227,29 @@
       },
       "type": "shadowtls",
       "version": 3
+    },
+    {
+      "flow": "xtls-rprx-vision",
+      "tag": "line-kafka-california",
+      "tls": {
+        "enabled": true,
+        "reality": {
+          "enabled": true
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "type": "vless"
+    },
+    {
+      "tag": "line-airport",
+      "type": "shadowsocks"
     },
     {
       "tag": "out-direct",
       "type": "direct"
-    },
-    {
-      "method": "<PLACEHOLDER:proxies/subscribe-a/common/method>",
-      "password": "<PLACEHOLDER:proxies/subscribe-a/common/password>",
-      "plugin": "<PLACEHOLDER:proxies/subscribe-a/common/plugin>",
-      "plugin_opts": "<PLACEHOLDER:proxies/subscribe-a/common/plugin_opts>",
-      "server": "<PLACEHOLDER:proxies/subscribe-a/common/server>",
-      "server_port": "<RAW-PLACEHOLDER:proxies/subscribe-a/server1/port>",
-      "tag": "flowercloud-ss",
-      "type": "shadowsocks"
-    },
-    {
-      "method": "<PLACEHOLDER:proxies/subscribe-b/common/method>",
-      "password": "<PLACEHOLDER:proxies/subscribe-b/common/password>",
-      "server": "<PLACEHOLDER:proxies/subscribe-b/server1/addr>",
-      "server_port": "<RAW-PLACEHOLDER:proxies/subscribe-b/common/port>",
-      "tag": "clashcloud-ss",
-      "type": "shadowsocks"
     }
   ],
   "route": {
@@ -371,7 +373,7 @@
       },
       {
         "inbound": "mixed-proxy",
-        "outbound": "ipv4-proxy",
+        "outbound": "select-ipv4",
         "rule_set": [
           "geosite-geolocation-!cn",
           "site-proxy"
@@ -379,7 +381,7 @@
       },
       {
         "mode": "and",
-        "outbound": "ipv4-proxy",
+        "outbound": "select-ipv4",
         "rules": [
           {
             "ip_version": 4
@@ -406,7 +408,7 @@
       },
       {
         "mode": "and",
-        "outbound": "ipv6-proxy",
+        "outbound": "select-ipv6",
         "rules": [
           {
             "ip_version": 6

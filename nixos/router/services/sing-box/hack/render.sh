@@ -41,16 +41,28 @@ replace_from_secrets "main-password"
 replace_from_secrets "sing-box/hk-alpha/address"
 replace_from_secrets "sing-box/hk-alpha/shadowtls/server_name"
 
-replace_from_secrets "proxies/subscribe-a/common/server"
-rawreplace_from_secrets "proxies/subscribe-a/server1/port"
-replace_from_secrets "proxies/subscribe-a/common/method"
-replace_from_secrets "proxies/subscribe-a/common/password"
-replace_from_secrets "proxies/subscribe-a/common/plugin"
-replace_from_secrets "proxies/subscribe-a/common/plugin_opts"
 
-replace_from_secrets "proxies/subscribe-b/server1/addr"
-rawreplace_from_secrets "proxies/subscribe-b/common/port"
-replace_from_secrets "proxies/subscribe-b/common/method"
-replace_from_secrets "proxies/subscribe-b/common/password"
+# Merge the JSON secret keyed by line name into the outbound skeletons, the
+# same way the service's preStart does.
+function merge_lines_from_secrets() {
+	local key_path="$1"
+	local yq_key_path
+	yq_key_path=$(printf '%s' "$key_path" | tr "/" ".")
+	local value
+	value=$(sops -d "${project_root}/secrets/secrets.yaml" | yq ".${yq_key_path}")
+	jq --argjson lines "$value" '
+		($lines
+		 | map_values(
+			 if type == "object" and has("port")
+			 then .server_port = (.port | tonumber) | del(.port)
+			 else . end
+		 )
+		 | with_entries(.key = "line-" + .key)) as $byTag
+		| .outbounds |= map(if $byTag[.tag] then . * $byTag[.tag] else . end)
+	' "$main_config" >"$main_config.tmp"
+	mv "$main_config.tmp" "$main_config"
+}
+
+merge_lines_from_secrets "sing-box/proxies"
 
 echo "render completed."
