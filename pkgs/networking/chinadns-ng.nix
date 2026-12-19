@@ -1,14 +1,14 @@
 { lib, stdenvNoCC, fetchurl, ... }:
 
 let
-  version = "2025.03.27";
+  version = "2025.08.09";
 
   srcDownloads = lib.listToAttrs [{
     name = "x86_64-linux";
     value = fetchurl {
       url =
         "https://github.com/zfl9/chinadns-ng/releases/download/${version}/chinadns-ng@x86_64-linux-musl@x86_64@fast+lto";
-      sha256 = "sha256-Laji0EkNrt6HZcHwO+miiv5bkn9ZJncdlZfAXtueWl4=";
+      sha256 = "sha256-0kELjvaXqm/FxIYJd/dpPzuUlvR+MNHhUVEc2jqadyk=";
     };
   }];
 
