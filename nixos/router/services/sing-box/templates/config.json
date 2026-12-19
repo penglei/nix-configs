@@ -127,19 +127,19 @@
   },
   "outbounds": [
     {
-      "default": "line-hk-alpha-via-flowercloud",
+      "default": "line-hk-alpha-via-airport",
       "outbounds": [
         "current-line",
-        "line-hk-alpha-via-flowercloud"
+        "line-hk-alpha-via-airport"
       ],
       "tag": "select-bootstrap",
       "type": "selector"
     },
     {
-      "default": "line-hk-alpha-via-flowercloud",
+      "default": "line-hk-alpha-via-airport",
       "outbounds": [
         "current-line",
-        "line-hk-alpha-via-flowercloud"
+        "line-hk-alpha-via-airport"
       ],
       "tag": "select-dns",
       "type": "selector"
@@ -154,43 +154,44 @@
       "type": "selector"
     },
     {
-      "default": "line-hk-alpha-via-flowercloud",
+      "default": "line-hk-alpha-via-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
         "current-line",
-        "line-hk-alpha-via-flowercloud"
+        "line-hk-alpha-via-airport"
       ],
       "tag": "select-ipv6",
       "type": "selector"
     },
     {
-      "default": "line-flowercloud",
+      "default": "line-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "line-flowercloud",
+        "line-airport",
         "line-kafka-california",
-        "line-hk-alpha-via-flowercloud",
-        "line-hk-alpha"
+        "line-hk-alpha-via-airport",
+        "line-hk-alpha",
+        "out-direct"
       ],
       "tag": "current-line",
       "type": "selector"
     },
     {
-      "detour": "_dial-hk-alpha-via-flowercloud",
+      "detour": "_dial-hk-alpha-via-airport",
       "method": "2022-blake3-aes-128-gcm",
       "multiplex": {
         "enabled": true
       },
       "password": "<PLACEHOLDER:main-password>",
-      "tag": "line-hk-alpha-via-flowercloud",
+      "tag": "line-hk-alpha-via-airport",
       "type": "shadowsocks"
     },
     {
-      "detour": "line-flowercloud",
+      "detour": "line-airport",
       "password": "<PLACEHOLDER:main-password>",
       "server": "<PLACEHOLDER:sing-box/hk-alpha/address>",
       "server_port": 443,
-      "tag": "_dial-hk-alpha-via-flowercloud",
+      "tag": "_dial-hk-alpha-via-airport",
       "tls": {
         "enabled": true,
         "server_name": "<PLACEHOLDER:sing-box/hk-alpha/shadowtls/server_name>",

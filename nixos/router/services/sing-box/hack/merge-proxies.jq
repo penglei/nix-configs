@@ -8,9 +8,10 @@
 #   subscriptions  reserved: {<subscription>: {<proxy>: outbound}}
 #
 # Every proxy of a subscription becomes an outbound tagged
-# "line-<subscription>/<proxy>", and one selector "line-<subscription>" is added
-# over them, the first proxy being the default. No line or subscription is
-# known here by name.
+# "line-<subscription>/<proxy>", one selector "line-<subscription>" is added
+# over them, the first proxy being the default, and "line-airport" is added as
+# the selector over the subscriptions. No subscription is known here by name:
+# outbounds.ncl refers to the airport as "line-airport" only.
 
 # sing-box's field is the numeric server_port; a hand-maintained line writes
 # `port`.
@@ -52,8 +53,17 @@ def server_ports:
       + (if ($members | length) > 0 then {default: $members[0]} else {} end)
       + {interrupt_exist_connections: false}
   ] as $selectors
+# The airport is the subscriptions; the config refers to it by this one tag.
+| {
+    tag: "line-airport",
+    type: "selector",
+    outbounds: ($selectors | map(.tag)),
+    default: $selectors[0].tag,
+    interrupt_exist_connections: false
+  } as $airport
 | .outbounds |= (
     map(if $lines[.tag] then . * $lines[.tag] else . end)
     + $nodes
     + $selectors
+    + [$airport]
   )

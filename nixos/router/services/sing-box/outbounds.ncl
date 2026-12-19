@@ -5,10 +5,11 @@
 #   line-*    outbound paths that dial a server.
 #   _dial-*   inner layers of a chained path, not meant to be selected.
 #
-# The proxies of a subscription, tagged "line-<subscription>/<proxy>", and the
-# selector "line-<subscription>" over them are not written here: the service
-# adds them from the subscriptions of the sops document sing-box/proxies when
-# it starts (hack/merge-proxies.jq).
+# The proxies of a subscription, tagged "line-<subscription>/<proxy>", the
+# selector "line-<subscription>" over them, and "line-airport", the selector
+# over the subscriptions, are not written here: the service adds them from the
+# subscriptions of the sops document sing-box/proxies when it starts
+# (hack/merge-proxies.jq). At least one subscription is therefore needed.
 let lib = import "lib.ncl" in
 let hk-alpha-site = {
   type = "shadowtls",
@@ -42,18 +43,18 @@ in
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-flowercloud",
+      "line-hk-alpha-via-airport",
     ],
-    default = "line-hk-alpha-via-flowercloud",
+    default = "line-hk-alpha-via-airport",
   },
   {
     tag = "select-dns",
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-flowercloud",
+      "line-hk-alpha-via-airport",
     ],
-    default = "line-hk-alpha-via-flowercloud",
+    default = "line-hk-alpha-via-airport",
   },
   {
     tag = "select-ipv4",
@@ -69,42 +70,47 @@ in
     type = "selector",
     outbounds = [
       "current-line",
-      "line-hk-alpha-via-flowercloud",
+      "line-hk-alpha-via-airport",
     ],
-    default = "line-hk-alpha-via-flowercloud",
+    default = "line-hk-alpha-via-airport",
     interrupt_exist_connections = false,
   },
 
   # The current line, chosen by hand. Every line is listed here: the
-  # hand-maintained ones and one selector per subscription.
+  # hand-maintained ones and the airport. out-direct is not a line: chosen
+  # here, it sends the traffic that would be proxied out unproxied, without
+  # stopping the service.
   {
     tag = "current-line",
     type = "selector",
     outbounds = [
-      "line-flowercloud",
+      "line-airport",
 
       "line-kafka-california",
 
       #chains
-      "line-hk-alpha-via-flowercloud",
+      "line-hk-alpha-via-airport",
 
       #hk-alpha server
       "line-hk-alpha",
+
+      #no proxy
+      "out-direct",
     ],
-    default = "line-flowercloud",
+    default = "line-airport",
     interrupt_exist_connections = false,
   },
 
 ##relays {
   ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:23490" %h %p' x.x.x.x uname -a
   {
-    tag = "line-hk-alpha-via-flowercloud",
-    detour = "_dial-hk-alpha-via-flowercloud",
+    tag = "line-hk-alpha-via-airport",
+    detour = "_dial-hk-alpha-via-airport",
   }
   & ss-wrapper,
   {
-    tag = "_dial-hk-alpha-via-flowercloud",
-    detour = "line-flowercloud", #the proxy chosen in that subscription
+    tag = "_dial-hk-alpha-via-airport",
+    detour = "line-airport", #the airport, and in it the proxy, chosen there
   }
   & hk-alpha-site,
 
