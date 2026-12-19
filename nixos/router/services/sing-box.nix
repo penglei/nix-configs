@@ -38,6 +38,7 @@ let
       }
       ''
         export GATEWAY_ADDR=${config.netaddr.ipv4.gateway}
+        export DASHBOARD_PATH=${pkgs.sing-box-dashboard}
         export CHINA_DNS_SERVER="<CHINA-DNS-SERVER>"
 
         # Run by bash command instead of run build.sh directly,

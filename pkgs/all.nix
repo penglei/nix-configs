@@ -66,6 +66,7 @@ with pkgs;
   v2ray-plugin = callPackage ./networking/v2ray-plugin.nix { };
   sing-box-prebuilt = callPackage ./networking/sing-box.nix { };
   chinadns-ng = callPackage ./networking/chinadns-ng.nix { };
+  sing-box-dashboard = callPackage ./networking/sing-box-dashboard.nix { };
   starlark-rust = callPackage ./starlark-rust.nix { };
   typst-prebuilt = callPackage ./darwin/typst.nix { };
   open-haskell-doc = callPackage ./darwin/scripts/open-haskell-doc.nix { };

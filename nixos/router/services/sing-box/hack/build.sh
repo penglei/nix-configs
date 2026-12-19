@@ -16,7 +16,13 @@ extra_srcs=()
 
 function echo_gateway_addr() {
   if [ -n "${GATEWAY_ADDR:-}" ]; then
-    echo "experimental.gatewayAddr = \"${GATEWAY_ADDR}\"",
+    echo "value.gateway_addr = \"${GATEWAY_ADDR}\"",
+  fi
+}
+
+function echo_dashboard_path() {
+  if [ -n "${DASHBOARD_PATH:-}" ]; then
+    echo "value.dashboard_path = \"${DASHBOARD_PATH}\"",
   fi
 }
 
@@ -30,6 +36,7 @@ ncl_temp_file=$(mktemp --suffix .ncl)
 cat <<EOF >"$ncl_temp_file"
 {
    $(echo_gateway_addr)
+   $(echo_dashboard_path)
    $(echo_china_dns_server)
 }
 EOF

@@ -14,6 +14,7 @@
   route = import "./route.ncl",
   route.rule_set = import "./rule_set.ncl",
   experimental = import "./experimental.ncl",
+  services = (import "./services.ncl") value,
   log = {
     timestamp = true,
     level = "info", #"trace",
