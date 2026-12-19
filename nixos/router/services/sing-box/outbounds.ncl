@@ -59,22 +59,16 @@ in
     tag = "ipv4-proxy",
     type = "selector",
     outbounds = [
+      # subscribes
+      "flowercloud-ss",
+
       #chains
       "relay-to-hk-alpha",
-      "relay-to-sv-alpha",
-
-      #direct subscribes
-      # "clashcloud-ss",
-      "flowercloud-ss",
 
       #hk-alpha server
       "hk-alpha-ss-on-shadowtls",
-
-      #sv-alpha server
-      "sv-alpha-ss-on-shadowtls",
-      "sv-alpha-ss",
     ],
-    default = "relay-to-hk-alpha",
+    default = "flowercloud-ss",
     interrupt_exist_connections = false,
   },
   {
@@ -82,9 +76,6 @@ in
     type = "selector",
     outbounds = [
       "relay-to-hk-alpha",
-      "relay-to-sv-alpha",
-      "sv-alpha-ss-on-shadowtls",
-      "sv-alpha-ss",
     ],
     default = "relay-to-hk-alpha",
     interrupt_exist_connections = false,
