@@ -15,7 +15,7 @@ upgrade-nix:
 	@./scripts/upgrade-nix.sh
 
 update-sops:
-	sops updatekeys secrets/basic.yaml 
+	sops updatekeys secrets/basic.yaml
 	sops updatekeys secrets/secrets.yaml
 
 edit-backup:
