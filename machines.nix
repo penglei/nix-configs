@@ -93,20 +93,6 @@ in
     hm-modules = profiles.hm.linux.modules;
   };
 
-  sv-alpha = {
-    username = "penglei";
-    modules = [
-      ./secrets
-      ./nixos/cloud
-      ./nixos/cloud/sv-alpha.nix
-
-      ((import ./nixos/modules/sing-box-server.nix) {
-        proxy_name = "sv-alpha";
-      })
-    ];
-    hm-modules = profiles.hm.slim.modules;
-  };
-
   cloud-dev = {
     username = "penglei";
     hm-modules = devHmModules;

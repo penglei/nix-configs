@@ -38,12 +38,8 @@ function rawreplace_from_secrets() {
 
 replace_from_secrets "main-password"
 
-replace_from_secrets "sing-box/sv-alpha/v2ray-plugin/opts"
 replace_from_secrets "sing-box/hk-alpha/address"
 replace_from_secrets "sing-box/hk-alpha/shadowtls/server_name"
-
-replace_from_secrets "sing-box/sv-alpha/address"
-replace_from_secrets "sing-box/sv-alpha/shadowtls/server_name"
 
 replace_from_secrets "proxies/subscribe-a/common/server"
 rawreplace_from_secrets "proxies/subscribe-a/server1/port"

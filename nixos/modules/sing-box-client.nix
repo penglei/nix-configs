@@ -1,6 +1,6 @@
 { pkgs, config, ... }:
 let
-  proxy = "sv-alpha";
+  proxy = "hk-alpha";
   passwordstub = config.sops.placeholder."main-password";
   cfg = {
     inbounds = [{

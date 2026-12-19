@@ -39,7 +39,7 @@
     ],
     "servers": [
       {
-        "server": "120.53.53.53",
+        "server": "<CHINA-DNS-SERVER>",
         "tag": "cn-dns",
         "type": "udp"
       },
@@ -65,7 +65,7 @@
       "enabled": true
     },
     "clash_api": {
-      "external_controller": "0.0.0.0:18180",
+      "external_controller": "192.168.101.1:18180",
       "external_ui": "ui",
       "external_ui_download_detour": "bootstrap-proxy",
       "external_ui_download_url": "https://github.com/MetaCubeX/Yacd-meta/archive/gh-pages.zip"
@@ -142,16 +142,12 @@
       "type": "selector"
     },
     {
-      "default": "relay-to-hk-alpha",
+      "default": "flowercloud-ss",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "relay-to-hk-alpha",
-        "relay-to-sv-alpha",
-        "clashcloud-ss",
         "flowercloud-ss",
-        "hk-alpha-ss-on-shadowtls",
-        "sv-alpha-ss-on-shadowtls",
-        "sv-alpha-ss"
+        "relay-to-hk-alpha",
+        "hk-alpha-ss-on-shadowtls"
       ],
       "tag": "ipv4-proxy",
       "type": "selector"
@@ -160,20 +156,16 @@
       "default": "relay-to-hk-alpha",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "relay-to-hk-alpha",
-        "relay-to-sv-alpha",
-        "sv-alpha-ss-on-shadowtls",
-        "sv-alpha-ss"
+        "relay-to-hk-alpha"
       ],
       "tag": "ipv6-proxy",
       "type": "selector"
     },
     {
-      "default": "clashcloud-ss",
+      "default": "flowercloud-ss",
       "interrupt_exist_connections": false,
       "outbounds": [
-        "flowercloud-ss",
-        "clashcloud-ss"
+        "flowercloud-ss"
       ],
       "tag": "subscribes",
       "type": "selector"
@@ -197,33 +189,6 @@
       "tls": {
         "enabled": true,
         "server_name": "<PLACEHOLDER:sing-box/hk-alpha/shadowtls/server_name>",
-        "utls": {
-          "enabled": true,
-          "fingerprint": "chrome"
-        }
-      },
-      "type": "shadowtls",
-      "version": 3
-    },
-    {
-      "detour": "_chain-sv-alpha-shadowtls",
-      "method": "2022-blake3-aes-128-gcm",
-      "multiplex": {
-        "enabled": true
-      },
-      "password": "<PLACEHOLDER:main-password>",
-      "tag": "relay-to-sv-alpha",
-      "type": "shadowsocks"
-    },
-    {
-      "detour": "subscribes",
-      "password": "<PLACEHOLDER:main-password>",
-      "server": "<PLACEHOLDER:sing-box/sv-alpha/address>",
-      "server_port": 443,
-      "tag": "_chain-sv-alpha-shadowtls",
-      "tls": {
-        "enabled": true,
-        "server_name": "<PLACEHOLDER:sing-box/sv-alpha/shadowtls/server_name>",
         "utls": {
           "enabled": true,
           "fingerprint": "chrome"
@@ -257,44 +222,6 @@
       },
       "type": "shadowtls",
       "version": 3
-    },
-    {
-      "detour": "_out-sv-alpha-shadowtls",
-      "method": "2022-blake3-aes-128-gcm",
-      "multiplex": {
-        "enabled": true
-      },
-      "password": "<PLACEHOLDER:main-password>",
-      "tag": "sv-alpha-ss-on-shadowtls",
-      "type": "shadowsocks"
-    },
-    {
-      "password": "<PLACEHOLDER:main-password>",
-      "server": "<PLACEHOLDER:sing-box/sv-alpha/address>",
-      "server_port": 443,
-      "tag": "_out-sv-alpha-shadowtls",
-      "tls": {
-        "enabled": true,
-        "server_name": "<PLACEHOLDER:sing-box/sv-alpha/shadowtls/server_name>",
-        "utls": {
-          "enabled": true,
-          "fingerprint": "chrome"
-        }
-      },
-      "type": "shadowtls",
-      "version": 3
-    },
-    {
-      "method": "2022-blake3-aes-128-gcm",
-      "network": "tcp",
-      "password": "<PLACEHOLDER:main-password>",
-      "plugin": "v2ray-plugin",
-      "plugin_opts": "client;<PLACEHOLDER:sing-box/sv-alpha/v2ray-plugin/opts>",
-      "server": "<PLACEHOLDER:sing-box/sv-alpha/address>",
-      "server_port": 80,
-      "tag": "sv-alpha-ss",
-      "type": "shadowsocks",
-      "udp_over_tcp": true
     },
     {
       "tag": "out-direct",

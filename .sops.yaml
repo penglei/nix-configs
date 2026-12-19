@@ -8,7 +8,6 @@ keys:
 - &recovery age153uqe6cwr5rfqr79y5al4lr8udzahad30snqwhj65kqg4yrh6ygqg364pr # important recovery key
 - &ganger age1pzvxzyje0ytuw46p2hdfe6u9dxnddfy6vmvl5jn2yrkc7d342fqs50z2jt
 - &hk-alpha age1lrqtrvnahhdfu6pq00ncp5fk0vsm05duvkxk78d7nf6eezy7jayqlpxmvj #ssh host key
-- &sv-alpha age1df6sr7f9y78dlp5gzd0asa538v7t39w90kqevue6pza3lhqxmqrs2373eq #ssh host key
 - &sg-alpha age1ae2dhtv5pryg54q478sll79wyp6rxqakan5ack6fxyylyyqandqq4v79q0 #ssh host key
 - &router age15qecyeuqlwzm3vnw09zp0rdyhg3ehxnswmr5cymyettmvmqswf5sk2la8k #ssh host key
 - &tart-vm age1m74530dv7fpjuyg90fktwnly8vm9r8h7amq6rnlys2408k599fjq2c8qx8 #ssh host key
@@ -25,7 +24,6 @@ creation_rules:
     - *router
     - *sg-alpha
     - *hk-alpha
-    - *sv-alpha
     - *tart-vm
 - path_regex: secrets/[^/]+\.yaml$
   key_groups:

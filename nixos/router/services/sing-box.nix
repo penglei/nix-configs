@@ -54,9 +54,6 @@ in
 
   sops-keys = [
     "main-password"
-    "sing-box/sv-alpha/v2ray-plugin/opts"
-    "sing-box/sv-alpha/address"
-    "sing-box/sv-alpha/shadowtls/server_name"
     "sing-box/hk-alpha/address"
     "sing-box/hk-alpha/shadowtls/server_name"
 

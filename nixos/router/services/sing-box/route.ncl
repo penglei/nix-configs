@@ -31,7 +31,7 @@ in
     # ##for developing
     # {
     #   inbound = "mixed-proxy",
-    #   outbound = "relay-to-sv-alpha",
+    #   outbound = "relay-to-hk-alpha",
     # },
 
     #performs protocol, domain and client sniffing
