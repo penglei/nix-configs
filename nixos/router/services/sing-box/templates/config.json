@@ -370,6 +370,14 @@
         "type": "logical"
       },
       {
+        "inbound": "mixed-proxy",
+        "outbound": "ipv4-proxy",
+        "rule_set": [
+          "geosite-geolocation-!cn",
+          "site-proxy"
+        ]
+      },
+      {
         "mode": "and",
         "outbound": "ipv4-proxy",
         "rules": [

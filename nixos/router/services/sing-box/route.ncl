@@ -95,6 +95,16 @@ in
       outbound = "out-direct"
     },
 
+    # 需要按域名访问的socks5/http客户端(如ssh ProxyCommand)经mixed-proxy进来时目标不是IP，
+    # 下面的 ip_version 无法匹配，所以先于ip_version规则处理，并且交给代理解析域名。
+    # 这里只匹配域名规则集：geoip-cn的invert规则对未解析的域名恒为真，会把国内域名也送去代理。
+    # 未命中的域名不走这里，仍按 final 直连。
+    {
+      inbound = "mixed-proxy",
+      rule_set = ["geosite-geolocation-!cn", "site-proxy"],
+      outbound = "ipv4-proxy"
+    },
+
     #代理IPv4
     {
       type = "logical",
