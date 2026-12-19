@@ -5,11 +5,12 @@
 #   line-*    outbound paths that dial a server.
 #   _dial-*   inner layers of a chained path, not meant to be selected.
 #
-# The proxies of a subscription, tagged "line-<subscription>/<proxy>", the
+# The proxies of a subscription, each an outbound named after the proxy, the
 # selector "line-<subscription>" over them, and "line-airport", the selector
 # over the subscriptions, are not written here: the service adds them from the
 # subscriptions of the sops document sing-box/proxies when it starts
-# (hack/merge-proxies.jq). At least one subscription is therefore needed.
+# (hack/merge-proxies.jq), right after current-line. At least one subscription
+# is therefore needed.
 let lib = import "lib.ncl" in
 let hk-alpha-site = {
   type = "shadowtls",

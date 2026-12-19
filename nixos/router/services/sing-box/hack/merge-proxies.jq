@@ -7,11 +7,15 @@
 #                  outbound skeleton tagged "line-<line>" (see outbounds.ncl)
 #   subscriptions  reserved: {<subscription>: {<proxy>: outbound}}
 #
-# Every proxy of a subscription becomes an outbound tagged
-# "line-<subscription>/<proxy>", one selector "line-<subscription>" is added
-# over them, the first proxy being the default, and "line-airport" is added as
-# the selector over the subscriptions. No subscription is known here by name:
-# outbounds.ncl refers to the airport as "line-airport" only.
+# Every proxy of a subscription becomes an outbound named after the proxy. A
+# proxy whose name is also that of a proxy of another subscription, or that of
+# an outbound of the config, is named "line-<subscription>/<proxy>" instead.
+# One selector "line-<subscription>" is added over the proxies of each
+# subscription, the first proxy being the default, and "line-airport" is added
+# as the selector over the subscriptions. They follow current-line in
+# .outbounds, so that the dashboard lists them next to it. No subscription is
+# known here by name: outbounds.ncl refers to the airport as "line-airport"
+# only.
 
 # sing-box's field is the numeric server_port; a hand-maintained line writes
 # `port`.
@@ -36,13 +40,26 @@ def server_ports:
     | to_entries[]
     | .key as $subscription
     | (.value | server_ports | to_entries[])
-    | {tag: "line-\($subscription)/\(.key)"} + .value
+    | .key as $proxy
+    | {subscription: $subscription, proxy: $proxy, outbound: (.value + {tag: $proxy})}
+  ] as $entries
+| [ .outbounds[].tag ] as $tags
+| ($entries | group_by(.proxy) | map({key: .[0].proxy, value: length}) | from_entries) as $homonyms
+| [
+    $entries[]
+    | . as $entry
+    | .outbound.tag = (
+        if $homonyms[$entry.proxy] == 1 and ($tags | index($entry.proxy) | not)
+        then $entry.proxy
+        else "line-\($entry.subscription)/\($entry.proxy)"
+        end
+      )
   ] as $nodes
 | [
     $subscriptions
     | keys[]
     | . as $subscription
-    | [$nodes[].tag | select(startswith("line-\($subscription)/"))] as $members
+    | [$nodes[] | select(.subscription == $subscription) | .outbound.tag] as $members
     | {
         tag: "line-\($subscription)",
         type: "selector",
@@ -62,8 +79,10 @@ def server_ports:
     interrupt_exist_connections: false
   } as $airport
 | .outbounds |= (
-    map(if $lines[.tag] then . * $lines[.tag] else . end)
-    + $nodes
-    + $selectors
-    + [$airport]
+    map(if $lines[.tag] then . * $lines[.tag] else . end) as $outbounds
+    # after current-line, or at the end when the config has none
+    | ([ $outbounds[].tag ] | index("current-line") // length - 1) as $after
+    | $outbounds[:$after + 1]
+      + [$airport] + $selectors + [$nodes[].outbound]
+      + $outbounds[$after + 1:]
   )
