@@ -98,12 +98,15 @@ in
     #'';
     preStart = ''
       #TODO PathModified: https://systemd-book.junmajinlong.com/systemd_path.html
+      # Always point rule_exts at the running generation: with dirty.lock set
+      # the old link would outlive its store path and sing-box could not start.
+      rm -f ''${STATE_DIRECTORY}/rule_exts;
+      ln -sf ${templates}/rule_exts $STATE_DIRECTORY/rule_exts
+
       dirty_lock_file="$STATE_DIRECTORY/dirty.lock"
       if [ -f "$dirty_lock_file" ]; then
         echo "$dirty_lock_file exist, config.json is not overrided."
       else
-        rm -f ''${STATE_DIRECTORY}/rule_exts;
-        ln -sf ${templates}/rule_exts $STATE_DIRECTORY/rule_exts
         rm -f $STATE_DIRECTORY/config.json
         CHINA_DNS_SERVER="$(head -n 1 ${PPPoEDNSServersFile} | tr -d \\\n)"
         sed "s/<CHINA-DNS-SERVER>/''${CHINA_DNS_SERVER:-119.29.29.29}/" \
@@ -113,7 +116,6 @@ in
     postStart = ''
       # setup route and nftables
       ${./sing-box/hack/intercept.sh} start
-      nft destroy chain inet global-proxy prerouting-proxygate
     '';
     serviceConfig = {
       StateDirectory = "sing-box";
@@ -134,11 +136,10 @@ in
       Restart = "on-failure";
       RestartSec = "10s";
     };
-    preStop = ''
-      ${./sing-box/hack/intercept.sh} stop
-    '';
+    # ExecStopPost instead of ExecStop, so this also runs after a crash or a
+    # failed start: fall back to direct forwarding and drop the policy route.
     postStop = ''
-      nft add chain inet global-proxy prerouting-proxygate  '{ type filter hook prerouting priority mangle - 1; policy accept; }'
+      ${./sing-box/hack/intercept.sh} stop
     '';
   };
 

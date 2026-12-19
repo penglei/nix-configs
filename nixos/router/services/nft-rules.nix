@@ -79,18 +79,6 @@ in {
           }
         }
 
-        set chnroute {
-          typeof ip daddr
-          flags interval
-          auto-merge
-        }
-
-        set chnroute6 {
-          typeof ip6 daddr
-          flags interval
-          auto-merge
-        }
-
         # 透明代理会尽量将数据包forward到代理程序，而不是采用白名单的机制进行forward。
         # 将来如果需要将代理内部的判断条件offload到nftables中进行性能优化是，则可以加上
         # 根据dst、src 进行提早判断的优化。
@@ -99,6 +87,11 @@ in {
 
         counter cnt_dst_local_pre {
           comment "prerouting dst local bypass"
+        }
+
+        # Empty unless sing-box is down: hack/intercept.sh then adds a single
+        # `accept` so the packets about to be tproxy'd are forwarded directly.
+        chain sing-box-down {
         }
 
         #nftables tips:
@@ -146,6 +139,10 @@ in {
           #方法1 (mark 是meta mark的简写)
           meta l4proto { tcp, udp } mark 0 mark set ${PROXY_FWMARK} counter comment "packets through router(maybe lo,eth)"
           meta l4proto { tcp, udp } mark != ${PROXY_FWMARK} counter accept comment "ignore other mark packet"
+
+          #must stay right before the tproxy rules, which are the only consumers
+          #of the mark set above
+          jump sing-box-down
 
 
           ##方法2
@@ -211,6 +208,10 @@ in {
           # #留在这里的好处是提醒不需要提前对lo output做处理，prerouting里会统一处理。
           # meta oif != lo meta l4proto { tcp, udp } th dport 53 meta mark set ${PROXY_FWMARK} \
           #   counter accept comment "intercept dns query from local"
+
+          #sing-box sets route.default_mark on its own sockets; letting them be
+          #re-marked here would send them back through tproxy.
+          meta mark 666 accept comment "bypass: sing-box outbound"
 
           #rule7
           meta oif != lo meta l4proto { tcp, udp } meta mark set ${PROXY_FWMARK} \
