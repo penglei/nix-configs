@@ -20,8 +20,6 @@
     ./services/radvd.nix # ra服务，通过br-lan在局域网内广播ra消息
 
     #dns
-    #./services/mosdns.nix
-    #./services/coredns.nix
 
     ./services/dnsmasq.nix # dnsmasq可以同时提供: dhcpv4, ra, dns
 
