@@ -23,6 +23,11 @@
 #❯ dig +tcp +subnet=222.210.108.0/24 ipv6.google.com AAAA @9.9.9.9
 fun value =>
   let addr = import "./addr.ncl" in
+  # edns0-client-subnet, only for queries sent to a public resolver. It must not
+  # be set at the dns level: sing-box creates the OPT record without a UDP size
+  # (UDPsize=0 on the wire) and the ISP DNS behind cn-dns answers such queries
+  # with an empty NOERROR.
+  let ecs = "222.210.108.0/24" in #成都
   let dns_debug_names = ["www.qq.com", "www.baidu.com", ] in
   let _debug_client_subnet_rules = [
     #debugging edns0-subnet
@@ -100,7 +105,7 @@ fun value =>
       # 手动配置直连的域名并不一定要走国内的DNS，海外解析更准确，但是直连速度却更快。
       # { rule_set = "site-direct", action = "route", server = "cn-dns" },
       # 明确走代理的网站也用国外的DNS解析
-      { rule_set = "site-proxy", server = "abroad-dns" },
+      { rule_set = "site-proxy", server = "abroad-dns", client_subnet = ecs },
 
       # # 屏蔽广告DNS解析
       # {
@@ -124,18 +129,22 @@ fun value =>
         invert = true,
         action = "evaluate",
         server = "abroad-dns",
+        client_subnet = ecs,
       },
       {
         match_response = true,
         rule_set = "geoip-cn",
         action = "route",
         server = "abroad-dns",
+        client_subnet = ecs,
       },
+
+      # Everything left goes to `final` (abroad-dns), so set the subnet here.
+      { action = "route-options", client_subnet = ecs },
     ],
 
     final = "abroad-dns",
 
-    client_subnet = "222.210.108.0/24", #default edns0-subnet #成都
     strategy = "prefer_ipv4", #"ipv4_only"
 
     #Stores a reverse mapping of IP addresses after responding to a DNS query
