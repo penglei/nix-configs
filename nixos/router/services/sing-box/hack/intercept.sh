@@ -209,8 +209,10 @@ start_intercept() {
     ip -4 rule add from all fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}
   fi
 
-  # IPv6 is not proxied: nftables returns ipv6 in prerouting, so no ip -6 rule or
-  # route is installed here.
+  ip -6 route replace local default dev lo table ${PROXY_ROUTE_TABLE}
+  if ! (ip -6 rule show | grep -q ${PROXY_ROUTE_TABLE}); then
+    ip -6 rule add from all fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}
+  fi
 
   #load_nft_table
 
@@ -219,6 +221,11 @@ start_intercept() {
 stop_intercept() {
 
   # drop_nft_table
+
+  ip -6 route del local default dev lo table $PROXY_ROUTE_TABLE || true
+  if (ip -6 rule show | grep -q $PROXY_ROUTE_TABLE); then
+    ip -6 rule del from all fwmark ${PROXY_FWMARK} lookup $PROXY_ROUTE_TABLE
+  fi
 
   ip -4 route del local default dev lo table $PROXY_ROUTE_TABLE || true
   if (ip -4 rule show | grep -q $PROXY_ROUTE_TABLE); then

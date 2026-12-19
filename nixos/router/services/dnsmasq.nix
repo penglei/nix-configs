@@ -92,8 +92,10 @@ in {
         # <range start>,<range end>,<lease time>
         "${start},${end},24h"
 
-        # IPv6 is intentionally not advertised on the LAN. A dhcp-range like
-        # "::,constructor:br-lan,ra-stateless" would make dnsmasq send RAs again.
+        # Enable stateless IPv6 allocation
+        # > ra-stateless sends router advertisements with the O and A bits set, and provides a stateless DHCP service.
+        # > The client will use a SLAAC address, and use DHCP for other configuration information.
+        "::,constructor:${deviface},ra-stateless"
       ];
       # enable-ra = true;
       # ra-param = "br-lan,60";
