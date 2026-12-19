@@ -60,4 +60,42 @@ let all_ipv6_servers =
   )
   @ local_mixed_servers
 in
-all_ipv4_servers @ all_ipv6_servers
+# For clients outside: they reach the WAN address (by its DDNS name) on this
+# port. Same protocol pair as hk-alpha (nixos/modules/sing-box-server.nix):
+# ShadowTLS v3 wrapping Shadowsocks 2022, so that nothing identifying travels
+# in clear and a probe sees the handshake of an ordinary HTTPS site. The
+# firewall opens the port on the WAN interface only (network/firewall.nix).
+let ext_servers =
+  lib.case
+    (addr.shadowtls > 0)
+    [
+      {
+        tag = "in-shadowtls",
+        type = "shadowtls",
+        version = 3,
+        listen = "::", # the WAN address changes with PPPoE, so listen on all
+        listen_port = addr.shadowtls,
+        detour = "shadowsocks-inner", #connections are handled, and tagged, by it
+        users = [
+          { password = lib.placeholder "main-password" },
+        ],
+        handshake = {
+          # The site an unauthenticated probe is forwarded to. It must support
+          # TLS 1.3; a domestic one suits the WAN address of a home line.
+          server = "www.baidu.com",
+          server_port = 443,
+        },
+        #strict_mode = true,
+      },
+      {
+        tag = "shadowsocks-inner",
+        type = "shadowsocks",
+        method = "2022-blake3-aes-128-gcm",
+        password = lib.placeholder "main-password",
+        multiplex = {
+          enabled = true,
+        },
+      },
+    ]
+in
+all_ipv4_servers @ all_ipv6_servers @ ext_servers

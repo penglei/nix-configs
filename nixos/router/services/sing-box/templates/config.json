@@ -119,6 +119,32 @@
       "listen_port": 23490,
       "tag": "mixed-proxy",
       "type": "mixed"
+    },
+    {
+      "detour": "shadowsocks-inner",
+      "handshake": {
+        "server": "www.baidu.com",
+        "server_port": 443
+      },
+      "listen": "::",
+      "listen_port": 23491,
+      "tag": "in-shadowtls",
+      "type": "shadowtls",
+      "users": [
+        {
+          "password": "<PLACEHOLDER:main-password>"
+        }
+      ],
+      "version": 3
+    },
+    {
+      "method": "2022-blake3-aes-128-gcm",
+      "multiplex": {
+        "enabled": true
+      },
+      "password": "<PLACEHOLDER:main-password>",
+      "tag": "shadowsocks-inner",
+      "type": "shadowsocks"
     }
   ],
   "log": {
@@ -369,7 +395,15 @@
         "type": "logical"
       },
       {
-        "inbound": "mixed-proxy",
+        "inbound": "shadowsocks-inner",
+        "ip_is_private": true,
+        "outbound": "out-direct"
+      },
+      {
+        "inbound": [
+          "mixed-proxy",
+          "shadowsocks-inner"
+        ],
         "outbound": "select-ipv4",
         "rule_set": [
           "geosite-geolocation-!cn",
