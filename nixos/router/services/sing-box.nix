@@ -135,6 +135,10 @@ in
         ];
       Restart = "on-failure";
       RestartSec = "10s";
+      # sing-box re-reads the config files on SIGHUP and keeps the running
+      # instance if the new config fails its check. preStart is not run, so the
+      # on-disk config must already be up to date before reloading.
+      ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
     };
     # ExecStopPost instead of ExecStop, so this also runs after a crash or a
     # failed start: fall back to direct forwarding and drop the policy route.
