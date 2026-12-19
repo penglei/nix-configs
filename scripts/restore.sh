@@ -41,4 +41,5 @@ fi
 rm -rf $workdir
 
 #restore gnupg private keys (they are just pointers)
-cp -R "$PROJECT_DIR/files/dotfiles/.gnupg/private-keys-v1.d" "$HOME~/.gnupg/"
+mkdir -p "$HOME/.gnupg"
+cp -R "$PROJECT_DIR/files/dotfiles/.gnupg/private-keys-v1.d" "$HOME/.gnupg/"
