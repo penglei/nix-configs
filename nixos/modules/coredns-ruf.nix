@@ -15,8 +15,13 @@
 { lib, pkgs, ... }:
 let
   configFile = pkgs.writeText "Corefile" ''
+    # 15303 only knows github.com and googlevideo.com, so it must not take part
+    # in the general rotation: doing so made roughly one uncached query in three
+    # come back SERVFAIL.
     .:15353 {
-      forward . 127.0.0.1:15301 127.0.0.1:15302 127.0.0.1:15303
+      forward github.com 127.0.0.1:15303
+      forward googlevideo.com 127.0.0.1:15303
+      forward . 127.0.0.1:15301 127.0.0.1:15302
       cache
     }
     .:15301 {
