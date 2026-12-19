@@ -77,13 +77,16 @@
 
     #disable llmnr
     llmnr = "false";
-    #disable mdns
-    extraConfig = ''
-      MulticastDNS=false
-      ReadEtcHosts=no
-    '';
     # domain = ".";
   };
+
+  #disable mdns. These two keys have no module option in current nixpkgs, which
+  #only exposes the [Resolve] keys under `services.resolved.settings`, so use a drop-in.
+  environment.etc."systemd/resolved.conf.d/90-no-mdns.conf".text = ''
+    [Resolve]
+    MulticastDNS=no
+    ReadEtcHosts=no
+  '';
 
   # services.ntp.enable = true;
   services.timesyncd.enable = true;
