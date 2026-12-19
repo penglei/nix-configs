@@ -1,7 +1,8 @@
 { lib, stdenvNoCC, bash, fetchurl, }:
 
 let
-  version = "1.12.0-beta.14";
+  # 1.15.0 has no stable release yet; the newest tag is v1.15.0-beta.3.
+  version = "1.15.0-beta.3";
 
   srcDownloads = lib.listToAttrs [
     {
@@ -9,7 +10,7 @@ let
       value = fetchurl {
         url =
           "https://github.com/SagerNet/sing-box/releases/download/v${version}/sing-box-${version}-linux-amd64.tar.gz";
-        sha256 = "sha256-x3oD5iaImywp1LjS89+r3+Po5D8aFo7CsIQ/PZAUkzg=";
+        sha256 = "sha256-4hpPfjXwfRektjL0uIPN2qkkF7VoI0I7omBeOk3t9fM=";
       };
     }
     {

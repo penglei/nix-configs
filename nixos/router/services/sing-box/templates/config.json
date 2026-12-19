@@ -23,18 +23,16 @@
         "server": "cn-dns"
       },
       {
-        "mode": "and",
-        "rules": [
-          {
-            "invert": true,
-            "rule_set": "geosite-geolocation-!cn"
-          },
-          {
-            "rule_set": "geoip-cn"
-          }
-        ],
-        "server": "abroad-dns",
-        "type": "logical"
+        "action": "evaluate",
+        "invert": true,
+        "rule_set": "geosite-geolocation-!cn",
+        "server": "abroad-dns"
+      },
+      {
+        "action": "route",
+        "match_response": true,
+        "rule_set": "geoip-cn",
+        "server": "abroad-dns"
       }
     ],
     "servers": [
@@ -71,6 +69,12 @@
       "external_ui_download_url": "https://github.com/MetaCubeX/Yacd-meta/archive/gh-pages.zip"
     }
   },
+  "http_clients": [
+    {
+      "detour": "bootstrap-proxy",
+      "tag": "bootstrap-http"
+    }
+  ],
   "inbounds": [
     {
       "listen": "127.0.0.1",
@@ -118,7 +122,7 @@
     }
   ],
   "log": {
-    "level": "trace",
+    "level": "info",
     "timestamp": true
   },
   "outbounds": [
@@ -283,38 +287,38 @@
         "type": "local"
       },
       {
-        "download_detour": "bootstrap-proxy",
         "format": "binary",
+        "http_client": "bootstrap-http",
         "tag": "geoip-cn",
         "type": "remote",
         "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs"
       },
       {
-        "download_detour": "bootstrap-proxy",
         "format": "binary",
+        "http_client": "bootstrap-http",
         "tag": "geosite-cn",
         "type": "remote",
         "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs"
       },
       {
-        "download_detour": "bootstrap-proxy",
         "format": "binary",
+        "http_client": "bootstrap-http",
         "tag": "geosite-geolocation-cn",
         "type": "remote",
         "update_interval": "2d",
         "url": "https://github.com/SagerNet/sing-geosite/raw/refs/heads/rule-set/geosite-geolocation-cn.srs"
       },
       {
-        "download_detour": "bootstrap-proxy",
         "format": "binary",
+        "http_client": "bootstrap-http",
         "tag": "geosite-geolocation-!cn",
         "type": "remote",
         "update_interval": "2d",
         "url": "https://github.com/SagerNet/sing-geosite/raw/refs/heads/rule-set/geosite-geolocation-!cn.srs"
       },
       {
-        "download_detour": "bootstrap-proxy",
         "format": "binary",
+        "http_client": "bootstrap-http",
         "tag": "geosite-category-ads-all",
         "type": "remote",
         "update_interval": "10d",

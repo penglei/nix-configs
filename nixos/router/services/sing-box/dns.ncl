@@ -114,13 +114,21 @@ fun value =>
         "rule_set" = ["geosite-cn", "geosite-geolocation-cn"],
         "server" = "cn-dns"
       },
+      # Response IPs are not known when a DNS rule is evaluated, so the former
+      # logical(and) rule -- "not in geolocation-!cn && response in geoip-cn" --
+      # cannot filter by rule_set directly any more (deprecated in 1.14, fatal
+      # on 1.15, removed in 1.16). Split it into an evaluate action followed by
+      # a match_response rule, which is the documented equivalent.
       {
-        type = "logical",
-        mode = "and",
-        rules = [
-          { rule_set = "geosite-geolocation-!cn", invert = true },
-          { rule_set = "geoip-cn" }
-        ],
+        rule_set = "geosite-geolocation-!cn",
+        invert = true,
+        action = "evaluate",
+        server = "abroad-dns",
+      },
+      {
+        match_response = true,
+        rule_set = "geoip-cn",
+        action = "route",
         server = "abroad-dns",
       },
     ],
