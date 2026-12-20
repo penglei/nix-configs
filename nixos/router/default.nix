@@ -32,6 +32,7 @@
     ./services/sing-box.nix
     ./services/p2p.nix
     ./services/ddns.nix
+    ./services/netbird.nix
   ];
 
   boot.loader.timeout = 1;
