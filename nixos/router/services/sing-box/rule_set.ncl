@@ -29,6 +29,12 @@
     format = "source",
     path = "rule_exts/ip-direct.json"
   },
+  {
+    tag = "site-hk-alpha",
+    type = "local",
+    format = "source",
+    path = "rule_exts/site-hk-alpha.json"
+  },
 
   # Compiled by hack/build.sh. The lists and chnroute are the same files that
   # nftables reads (../data), so the DNS verdict, the bypass in nftables and

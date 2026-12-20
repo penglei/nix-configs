@@ -216,6 +216,16 @@
       "type": "selector"
     },
     {
+      "default": "line-hk-alpha-via-airport",
+      "interrupt_exist_connections": false,
+      "outbounds": [
+        "current-line",
+        "line-hk-alpha-via-airport"
+      ],
+      "tag": "select-hk-alpha",
+      "type": "selector"
+    },
+    {
       "default": "line-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
@@ -338,6 +348,12 @@
         "type": "local"
       },
       {
+        "format": "source",
+        "path": "rule_exts/site-hk-alpha.json",
+        "tag": "site-hk-alpha",
+        "type": "local"
+      },
+      {
         "format": "binary",
         "path": "rule_exts/china-list.srs",
         "tag": "china-list",
@@ -449,6 +465,10 @@
         "inbound": "shadowsocks-inner",
         "ip_is_private": true,
         "outbound": "out-direct"
+      },
+      {
+        "outbound": "select-hk-alpha",
+        "rule_set": "site-hk-alpha"
       },
       {
         "outbound": "select-ai",

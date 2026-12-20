@@ -87,6 +87,18 @@ in
     default = "current-line",
     interrupt_exist_connections = false,
   },
+  # The domains on the rule set site-hk-alpha. It goes by hk-alpha unless the
+  # current line is chosen here.
+  {
+    tag = "select-hk-alpha",
+    type = "selector",
+    outbounds = [
+      "current-line",
+      "line-hk-alpha-via-airport",
+    ],
+    default = "line-hk-alpha-via-airport",
+    interrupt_exist_connections = false,
+  },
 
   # The current line, chosen by hand. Every line is listed here: the
   # hand-maintained ones and the airport. out-direct is not a line: chosen
