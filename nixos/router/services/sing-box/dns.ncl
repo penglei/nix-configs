@@ -57,7 +57,26 @@ fun value =>
         action = "route",
         server = "cn-dns",
       },
-      # 2. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
+      # 2. 国外域名直接去国外解析，不先问国内 dns，否则每个国外域名都会先以
+      # 明文发给运营商一次。abroad-dns 的 detour 是 select-dns，所以解析跟着
+      # 当前线路走。
+      # 国外域名不返回 IPv6：IPv6 线路到不了任何 IPv6 目标，机场节点对每条
+      # IPv6 连接都在 TLS 握手时回 reset。回一个空应答，让客户端用 IPv4，
+      # 而不是拿到一个代理连不上的地址。国内域名走不到这条规则，保留 IPv6。
+      # AAAA 的规则要排在路由规则之前，否则 AAAA 查询先被路由到 abroad-dns。
+      {
+        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
+        query_type = "AAAA",
+        action = "predefined",
+        rcode = "NOERROR",
+      },
+      {
+        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
+        action = "route",
+        server = "abroad-dns",
+      },
+
+      # 3. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
       # 解析，响应里有 IP 落在 chnroute 里就采用它，否则继续往下。
       # chnroute 与 nftables 放行直连用的是同一份数据（../data/chnroute.txt）。
       {
@@ -78,24 +97,13 @@ fun value =>
       #   method = "default", #reject option
       # },
 
-      # Everything still unmatched ends up abroad, and the IPv6 lines cannot
-      # reach an IPv6 destination: the airport's node answers every IPv6
-      # connection with a reset in the TLS handshake. Answer AAAA with nothing
-      # so clients use IPv4, instead of an address the proxy cannot connect
-      # to. Rules 1 and 2 come first, so domestic domains keep their IPv6.
+      # Everything still unmatched ends up abroad, and those domains get no IPv6
+      # either, for the reason given above.
       {
         query_type = "AAAA",
         action = "predefined",
         rcode = "NOERROR",
       },
-
-      # 3. 国外域名。abroad-dns 的 detour 是 select-dns，所以解析跟着当前线路走
-      {
-        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
-        action = "route",
-        server = "abroad-dns",
-      },
-
     ],
 
     final = "abroad-dns",

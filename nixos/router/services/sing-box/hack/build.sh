@@ -56,7 +56,7 @@ done
 # per line for chnroute.
 SING_BOX="${SING_BOX:-sing-box}"
 data_dir="${DATA_DIR:-../data}"
-source_json=$(mktemp "$out/rule-set.XXXXXX.json")
+source_json=$(mktemp "$out/rule-set.XXXXXX")
 
 # compile_rule_set <tag> <field> <file>...
 function compile_rule_set() {

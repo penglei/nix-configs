@@ -16,6 +16,25 @@
         "server": "cn-dns"
       },
       {
+        "action": "predefined",
+        "query_type": "AAAA",
+        "rcode": "NOERROR",
+        "rule_set": [
+          "gfw-list",
+          "site-proxy",
+          "geosite-geolocation-!cn"
+        ]
+      },
+      {
+        "action": "route",
+        "rule_set": [
+          "gfw-list",
+          "site-proxy",
+          "geosite-geolocation-!cn"
+        ],
+        "server": "abroad-dns"
+      },
+      {
         "action": "evaluate",
         "server": "cn-dns"
       },
@@ -32,15 +51,6 @@
         "action": "predefined",
         "query_type": "AAAA",
         "rcode": "NOERROR"
-      },
-      {
-        "action": "route",
-        "rule_set": [
-          "gfw-list",
-          "site-proxy",
-          "geosite-geolocation-!cn"
-        ],
-        "server": "abroad-dns"
       }
     ],
     "servers": [
