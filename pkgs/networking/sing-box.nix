@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, bash, fetchurl, }:
+{ lib, stdenvNoCC, autoPatchelfHook, glibc, fetchurl, }:
 
 let
   # 1.15.0 has no stable release yet; the newest tag is v1.15.0-beta.3.
@@ -33,7 +33,11 @@ in stdenvNoCC.mkDerivation {
   ## case that happens when the archive doesn't have a subdirectory.
   # setSourceRoot = "sourceRoot=`pwd`";
 
-  buildInputs = [ bash ];
+  # The binary is linked against glibc by its /lib64 interpreter. On a system
+  # that path exists, but a build sandbox that runs it (compiling rule-sets)
+  # has no /lib64, so point it at the glibc from the store.
+  nativeBuildInputs = [ autoPatchelfHook ];
+  buildInputs = [ glibc ];
   installPhase = ''
     runHook preInstall
 

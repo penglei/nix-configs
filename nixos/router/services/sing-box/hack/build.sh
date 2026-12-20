@@ -32,7 +32,7 @@ function echo_china_dns_server() {
   fi
 }
 
-ncl_temp_file=$(mktemp --suffix .ncl)
+ncl_temp_file=$(mktemp "$out/ncl.XXXXXX")
 cat <<EOF >"$ncl_temp_file"
 {
    $(echo_gateway_addr)
@@ -50,6 +50,31 @@ for f in rule_exts/*.ncl; do
   filename="${f%.*}"
   nickel export "$f" >"$out"/"$filename".json
 done
+
+# Binary rule-sets compiled from the data files of ../data, the ones chinadns
+# and nftables used to read: one suffix per line for the domain lists, one CIDR
+# per line for chnroute.
+SING_BOX="${SING_BOX:-sing-box}"
+data_dir="${DATA_DIR:-../data}"
+source_json=$(mktemp "$out/rule-set.XXXXXX.json")
+
+# compile_rule_set <tag> <field> <file>...
+function compile_rule_set() {
+  local tag="$1" field="$2"
+  shift 2
+  cat "$@" | jq -Rs --arg field "$field" '
+    {version: 1, rules: [{($field): (split("\n")
+      | map(select(length > 0 and (startswith("#") | not))))}]}
+  ' >"$source_json"
+  "$SING_BOX" rule-set compile "$source_json" -o "$out/rule_exts/$tag.srs"
+}
+
+compile_rule_set china-list domain_suffix \
+  "$data_dir/china-list.txt" "$data_dir/china-list-manual.txt"
+compile_rule_set gfw-list domain_suffix "$data_dir/gfw.txt"
+compile_rule_set chnroute ip_cidr "$data_dir/chnroute.txt"
+compile_rule_set chnroute6 ip_cidr "$data_dir/chnroute6.txt"
+rm "$source_json"
 
 
 echo "build completed."

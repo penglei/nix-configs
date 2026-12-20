@@ -29,12 +29,33 @@
     format = "source",
     path = "rule_exts/ip-direct.json"
   },
+
+  # Compiled by hack/build.sh. The lists and chnroute are the same files that
+  # nftables reads (../data), so the DNS verdict, the bypass in nftables and
+  # the route rules agree on what is domestic.
   {
-    tag = "geoip-cn",
-    type = "remote",
+    tag = "china-list",
+    type = "local",
     format = "binary",
-    url = "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
-    http_client = "bootstrap-http"
+    path = "rule_exts/china-list.srs",
+  },
+  {
+    tag = "gfw-list",
+    type = "local",
+    format = "binary",
+    path = "rule_exts/gfw-list.srs",
+  },
+  {
+    tag = "chnroute",
+    type = "local",
+    format = "binary",
+    path = "rule_exts/chnroute.srs",
+  },
+  {
+    tag = "chnroute6",
+    type = "local",
+    format = "binary",
+    path = "rule_exts/chnroute6.srs",
   },
   {
     tag = "geosite-cn",

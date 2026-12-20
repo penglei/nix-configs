@@ -19,8 +19,9 @@
     ./services/kea.nix # dhcpv4
     ./services/radvd.nix # ra服务，通过br-lan在局域网内广播ra消息
 
-    #dns
-
+    #dns: dnsmasq serves the LAN and resolves .lan names; its upstream is
+    #sing-box's DNS module, which splits the domains between the ISP's servers
+    #and a resolver reached through the proxy.
     ./services/dnsmasq.nix # dnsmasq可以同时提供: dhcpv4, ra, dns
 
     #}
@@ -28,7 +29,6 @@
     ./services/pppoe.nix
     ./services/pppoe-hooks.nix
 
-    ./services/chinadns.nix
     ./services/sing-box.nix
     ./services/p2p.nix
     ./services/ddns.nix

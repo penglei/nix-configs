@@ -96,16 +96,19 @@ fun value =>
         },
       ],
     rules = [
-      { rule_set = "dns-direct", action = "route", server = "cn-dns" },
-
-      ##无论用什么模式，至少应该保证dns解析正确，否则错误的解析还是影响网络访问的连通性。
-      #{ clash_mode = "direct", server = "cn-dns", },
-      #{ clash_mode = "global", server = "abroad-dns" },
-
-      # 手动配置直连的域名并不一定要走国内的DNS，海外解析更准确，但是直连速度却更快。
-      # { rule_set = "site-direct", action = "route", server = "cn-dns" },
-      # 明确走代理的网站也用国外的DNS解析
-      { rule_set = "site-proxy", server = "abroad-dns", client_subnet = ecs },
+      # 1. 国内域名：手写的后缀、china-list（含手工补充）和 geosite 的国内列表
+      {
+        rule_set = ["dns-direct", "china-list", "geosite-cn", "geosite-geolocation-cn"],
+        action = "route",
+        server = "cn-dns",
+      },
+      # 2. 国外域名。abroad-dns 的 detour 是 select-dns，所以解析跟着当前线路走
+      {
+        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
+        action = "route",
+        server = "abroad-dns",
+        client_subnet = ecs,
+      },
 
       # # 屏蔽广告DNS解析
       # {
@@ -114,29 +117,18 @@ fun value =>
       #   method = "default", #reject option
       # },
 
-      # 国内域名或者位于国内，用国内dns
+      # 3. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
+      # 解析，响应里有 IP 落在 chnroute 里就采用它，否则交给 final。
+      # chnroute 与 nftables 放行直连用的是同一份数据（../data/chnroute.txt）。
       {
-        "rule_set" = ["geosite-cn", "geosite-geolocation-cn"],
-        "server" = "cn-dns"
-      },
-      # Response IPs are not known when a DNS rule is evaluated, so the former
-      # logical(and) rule -- "not in geolocation-!cn && response in geoip-cn" --
-      # cannot filter by rule_set directly any more (deprecated in 1.14, fatal
-      # on 1.15, removed in 1.16). Split it into an evaluate action followed by
-      # a match_response rule, which is the documented equivalent.
-      {
-        rule_set = "geosite-geolocation-!cn",
-        invert = true,
         action = "evaluate",
-        server = "abroad-dns",
-        client_subnet = ecs,
+        server = "cn-dns",
       },
       {
         match_response = true,
-        rule_set = "geoip-cn",
+        rule_set = ["chnroute", "chnroute6"],
         action = "route",
-        server = "abroad-dns",
-        client_subnet = ecs,
+        server = "cn-dns",
       },
 
       # Everything left goes to `final` (abroad-dns), so set the subnet here.

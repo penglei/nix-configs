@@ -41,16 +41,13 @@ in {
       # Should be set when dnsmasq is definitely the only DHCP server on a network
       dhcp-authoritative = false;
 
-      # `$cidr1,$cidr2` for IPv4 and IPv6 requestors.
-      # chinadns-ng upstream doesn't support resolving ipv6 with ipv4 subnet
-      add-subnet = "222.210.108.0/20,240e:39f:9:e88b::1/56";
-
-      # Upstream dns servers to which requests should be forwarded
+      # Upstream dns servers to which requests should be forwarded: only
+      # sing-box's DNS module, which resolves the LAN's and the router's queries
+      # and picks the real server behind them. dnsmasq is the cache in front of
+      # it and does not choose between servers itself. The ECS is set by
+      # sing-box per rule.
       # debug upstream: dig +noedns +nocookie +retry=0 @127.0.0.1 -p 29753 www.google.com
-      server = [
-        #"127.0.0.1#29753" #sing-box
-        "127.0.0.1#5353" # chinadns
-      ];
+      server = [ "127.0.0.1#29753" ];
 
       dhcp-host = map (v4addr:
         # e.g. "74:e6:e2:fc:e3:2e,192.168.101.199,idrac,infinite"

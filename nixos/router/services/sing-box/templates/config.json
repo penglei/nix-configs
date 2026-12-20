@@ -7,34 +7,36 @@
     "rules": [
       {
         "action": "route",
-        "rule_set": "dns-direct",
-        "server": "cn-dns"
-      },
-      {
-        "client_subnet": "222.210.108.0/24",
-        "rule_set": "site-proxy",
-        "server": "abroad-dns"
-      },
-      {
         "rule_set": [
+          "dns-direct",
+          "china-list",
           "geosite-cn",
           "geosite-geolocation-cn"
         ],
         "server": "cn-dns"
       },
       {
-        "action": "evaluate",
+        "action": "route",
         "client_subnet": "222.210.108.0/24",
-        "invert": true,
-        "rule_set": "geosite-geolocation-!cn",
+        "rule_set": [
+          "gfw-list",
+          "site-proxy",
+          "geosite-geolocation-!cn"
+        ],
         "server": "abroad-dns"
       },
       {
+        "action": "evaluate",
+        "server": "cn-dns"
+      },
+      {
         "action": "route",
-        "client_subnet": "222.210.108.0/24",
         "match_response": true,
-        "rule_set": "geoip-cn",
-        "server": "abroad-dns"
+        "rule_set": [
+          "chnroute",
+          "chnroute6"
+        ],
+        "server": "cn-dns"
       },
       {
         "action": "route-options",
@@ -43,7 +45,7 @@
     ],
     "servers": [
       {
-        "server": "<CHINA-DNS-SERVER>",
+        "server": "120.53.53.53",
         "tag": "cn-dns",
         "type": "udp"
       },
@@ -313,10 +315,27 @@
       },
       {
         "format": "binary",
-        "http_client": "bootstrap-http",
-        "tag": "geoip-cn",
-        "type": "remote",
-        "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs"
+        "path": "rule_exts/china-list.srs",
+        "tag": "china-list",
+        "type": "local"
+      },
+      {
+        "format": "binary",
+        "path": "rule_exts/gfw-list.srs",
+        "tag": "gfw-list",
+        "type": "local"
+      },
+      {
+        "format": "binary",
+        "path": "rule_exts/chnroute.srs",
+        "tag": "chnroute",
+        "type": "local"
+      },
+      {
+        "format": "binary",
+        "path": "rule_exts/chnroute6.srs",
+        "tag": "chnroute6",
+        "type": "local"
       },
       {
         "format": "binary",
@@ -429,7 +448,10 @@
               },
               {
                 "invert": true,
-                "rule_set": "geoip-cn"
+                "rule_set": [
+                  "chnroute",
+                  "chnroute6"
+                ]
               }
             ],
             "type": "logical"
@@ -456,7 +478,10 @@
               },
               {
                 "invert": true,
-                "rule_set": "geoip-cn"
+                "rule_set": [
+                  "chnroute",
+                  "chnroute6"
+                ]
               }
             ],
             "type": "logical"
@@ -470,7 +495,7 @@
     {
       "dashboard": {
         "enabled": true,
-        "path": "<DASHBOARD-PATH>"
+        "path": "/nix/store/none"
       },
       "listen": "192.168.101.1",
       "listen_port": 18180,

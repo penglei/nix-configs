@@ -1,2 +1,4 @@
 /outputs
 /ui
+# compiled by hack/build.sh from ../data, not edited by hand
+/templates/rule_exts/*.srs

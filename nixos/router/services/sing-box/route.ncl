@@ -10,8 +10,10 @@ let proxy_rules = {
   rules = [
     #非国内域名、明确指定的域名或IP
     { rule_set = ["geosite-geolocation-!cn", "site-proxy", "ip-proxy"] },
-    #非国内IP
-    { rule_set = "geoip-cn", invert = true },
+    #非国内IP。Packets with a domestic destination never get here: nftables
+    #bypasses chnroute before tproxy, and this rule-set is built from the same
+    #files. It matters for the inbounds that do not pass nftables.
+    { rule_set = ["chnroute", "chnroute6"], invert = true },
   ],
 }
 in

@@ -34,12 +34,19 @@ let
           #python renders configuration in second stage:
           # replace custom key placeholer to sops key placeholder: <PLACEHOLDER:key's sha256>
           pkgs.python3Minimal
+
+          #wrap the data files as rule-set sources, then compile them to .srs
+          pkgs.jq
+          pkgs.sing-box-prebuilt
         ];
       }
       ''
         export GATEWAY_ADDR=${config.netaddr.ipv4.gateway}
         export DASHBOARD_PATH=${pkgs.sing-box-dashboard}
         export CHINA_DNS_SERVER="<CHINA-DNS-SERVER>"
+        export SING_BOX=${lib.getExe pkgs.sing-box-prebuilt}
+        # the domain lists and chnroute that become the rule-sets
+        export DATA_DIR=${./data}
 
         # Run by bash command instead of run build.sh directly,
         # because the build environment(chroot) doesn't provide the /usr/bin/env
