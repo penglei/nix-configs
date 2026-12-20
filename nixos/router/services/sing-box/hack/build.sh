@@ -51,9 +51,9 @@ for f in rule_exts/*.ncl; do
   nickel export "$f" >"$out"/"$filename".json
 done
 
-# Binary rule-sets compiled from the data files of ../data, the ones nftables
-# reads: one suffix per line for the domain lists, one CIDR per line for
-# chnroute.
+# Binary rule-sets compiled from the data files of ../data: the ones nftables
+# reads (one suffix per line for the domain lists, one CIDR per line for
+# chnroute), and site-ai.json, which is already a source rule-set.
 SING_BOX="${SING_BOX:-sing-box}"
 data_dir="${DATA_DIR:-../data}"
 source_json=$(mktemp "$out/rule-set.XXXXXX")
@@ -74,6 +74,15 @@ compile_rule_set china-list domain_suffix \
 compile_rule_set gfw-list domain_suffix "$data_dir/gfw.txt"
 compile_rule_set chnroute ip_cidr "$data_dir/chnroute.txt"
 compile_rule_set chnroute6 ip_cidr "$data_dir/chnroute6.txt"
+
+# site-ai lists the desktop apps by process name too. sing-box turns on the
+# process lookup for every connection from the router itself as soon as one
+# rule-set has a process rule, and nothing on the router runs those apps, so
+# the rules are dropped before compiling.
+jq '{version: .version, rules: (.rules | map(
+  select(has("process_name") or has("process_path") or has("process_path_regex") | not)))}' \
+  "$data_dir/site-ai.json" >"$source_json"
+"$SING_BOX" rule-set compile "$source_json" -o "$out/rule_exts/site-ai.srs"
 rm "$source_json"
 
 

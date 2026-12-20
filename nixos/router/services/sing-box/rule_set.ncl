@@ -88,15 +88,15 @@
     update_interval = "10d",
     http_client = "bootstrap-http",
   },
-  # The AI services, as domains and as addresses. It is the collection over
-  # all providers, so it also has the telemetry they share.
+  # The AI services, as domains and as addresses: the collection over all
+  # providers, so it also has the telemetry they share. Compiled by
+  # hack/build.sh from ../data/site-ai.json without the process rules of the
+  # upstream list; see there. Update the list with ../data/update.sh.
   {
     tag = "site-ai",
-    type = "remote",
-    format = "source",
-    url = "https://cdn.jsdelivr.net/gh/VPSDance/ai-proxy-rules@main/rules/sing-box/global.json",
-    update_interval = "2d",
-    http_client = "bootstrap-http",
+    type = "local",
+    format = "binary",
+    path = "rule_exts/site-ai.srs",
   },
 ]
 # more rules

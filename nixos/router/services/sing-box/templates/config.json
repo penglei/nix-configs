@@ -403,12 +403,10 @@
         "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs"
       },
       {
-        "format": "source",
-        "http_client": "bootstrap-http",
+        "format": "binary",
+        "path": "rule_exts/site-ai.srs",
         "tag": "site-ai",
-        "type": "remote",
-        "update_interval": "2d",
-        "url": "https://cdn.jsdelivr.net/gh/VPSDance/ai-proxy-rules@main/rules/sing-box/global.json"
+        "type": "local"
       }
     ],
     "rules": [
