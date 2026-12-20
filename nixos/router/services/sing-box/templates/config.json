@@ -6,6 +6,11 @@
     "reverse_mapping": true,
     "rules": [
       {
+        "action": "reject",
+        "method": "default",
+        "rule_set": "geosite-category-ads-all"
+      },
+      {
         "action": "route",
         "rule_set": [
           "dns-direct",

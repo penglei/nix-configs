@@ -39,13 +39,20 @@ fun value =>
       },
     ],
     rules = [
-      # 1. 国内域名：手写的后缀、china-list（含手工补充）和 geosite 的国内列表
+      # 1. 广告域名：在列表里的域名拒绝解析，国内的和国外的一样处理，所以排在
+      # 最前面。列表是远程的 geosite-category-ads-all，走 bootstrap-http 下载。
+      {
+        rule_set = "geosite-category-ads-all",
+        action = "reject",
+        method = "default", # 回 NXDOMAIN；改成 "drop" 则不应答
+      },
+      # 2. 国内域名：手写的后缀、china-list（含手工补充）和 geosite 的国内列表
       {
         rule_set = ["dns-direct", "china-list", "geosite-cn", "geosite-geolocation-cn"],
         action = "route",
         server = "cn-dns",
       },
-      # 2. 国外域名直接去国外解析，不先问国内 dns，否则每个国外域名都会先以
+      # 3. 国外域名直接去国外解析，不先问国内 dns，否则每个国外域名都会先以
       # 明文发给运营商一次。abroad-dns 的 detour 是 select-dns，所以解析跟着
       # 当前线路走。
       # 国外域名不返回 IPv6：IPv6 线路到不了任何 IPv6 目标，机场节点对每条
@@ -64,7 +71,7 @@ fun value =>
         server = "abroad-dns",
       },
 
-      # 3. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
+      # 4. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
       # 解析，响应里有 IP 落在 chnroute 里就采用它，否则继续往下。
       # chnroute 与 nftables 放行直连用的是同一份数据（../data/chnroute.txt）。
       {
@@ -77,13 +84,6 @@ fun value =>
         action = "route",
         server = "cn-dns",
       },
-
-      # # 屏蔽广告DNS解析
-      # {
-      #   rule_set = "geosite-category-ads-all",
-      #   action = "reject",
-      #   method = "default", #reject option
-      # },
 
       # Everything still unmatched ends up abroad, and those domains get no IPv6
       # either, for the reason given above.
