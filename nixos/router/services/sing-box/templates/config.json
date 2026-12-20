@@ -207,6 +207,15 @@
       "type": "selector"
     },
     {
+      "default": "current-line",
+      "interrupt_exist_connections": false,
+      "outbounds": [
+        "current-line"
+      ],
+      "tag": "select-ai",
+      "type": "selector"
+    },
+    {
       "default": "line-airport",
       "interrupt_exist_connections": false,
       "outbounds": [
@@ -382,6 +391,14 @@
         "type": "remote",
         "update_interval": "10d",
         "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs"
+      },
+      {
+        "format": "source",
+        "http_client": "bootstrap-http",
+        "tag": "site-ai",
+        "type": "remote",
+        "update_interval": "2d",
+        "url": "https://cdn.jsdelivr.net/gh/VPSDance/ai-proxy-rules@main/rules/sing-box/global.json"
       }
     ],
     "rules": [
@@ -432,6 +449,10 @@
         "inbound": "shadowsocks-inner",
         "ip_is_private": true,
         "outbound": "out-direct"
+      },
+      {
+        "outbound": "select-ai",
+        "rule_set": "site-ai"
       },
       {
         "inbound": [

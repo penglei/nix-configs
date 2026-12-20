@@ -87,6 +87,11 @@ in
       outbound = "out-direct",
     },
 
+    # AI services go by their own selector, so that a line can be set aside
+    # for them later. One rule covers the LAN's IPv4 and IPv6 and the requests
+    # that carry a domain: it matches the domain and the address alike.
+    { rule_set = "site-ai", outbound = "select-ai" },
+
     # 需要按域名访问的socks5/http客户端(如ssh ProxyCommand)经mixed-proxy进来时目标不是IP，
     # 下面的 ip_version 无法匹配，所以先于ip_version规则处理，并且交给代理解析域名。
     # 这里只匹配域名规则集：chnroute/chnroute6 的 invert 规则对未解析的域名恒为真，会把国内域名也送去代理。

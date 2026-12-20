@@ -76,6 +76,17 @@ in
     default = "line-hk-alpha-via-airport",
     interrupt_exist_connections = false,
   },
+  # AI services. Equal to the current line until a line is set aside for
+  # them: add it to outbounds and make it the default here.
+  {
+    tag = "select-ai",
+    type = "selector",
+    outbounds = [
+      "current-line",
+    ],
+    default = "current-line",
+    interrupt_exist_connections = false,
+  },
 
   # The current line, chosen by hand. Every line is listed here: the
   # hand-maintained ones and the airport. out-direct is not a line: chosen

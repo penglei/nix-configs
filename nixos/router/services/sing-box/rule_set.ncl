@@ -87,7 +87,17 @@
     url = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs",
     update_interval = "10d",
     http_client = "bootstrap-http",
-  }
+  },
+  # The AI services, as domains and as addresses. It is the collection over
+  # all providers, so it also has the telemetry they share.
+  {
+    tag = "site-ai",
+    type = "remote",
+    format = "source",
+    url = "https://cdn.jsdelivr.net/gh/VPSDance/ai-proxy-rules@main/rules/sing-box/global.json",
+    update_interval = "2d",
+    http_client = "bootstrap-http",
+  },
 ]
 # more rules
 # https://github.com/MetaCubeX/meta-rules-dat/tree/sing
