@@ -51,9 +51,9 @@ for f in rule_exts/*.ncl; do
   nickel export "$f" >"$out"/"$filename".json
 done
 
-# Binary rule-sets compiled from the data files of ../data, the ones chinadns
-# and nftables used to read: one suffix per line for the domain lists, one CIDR
-# per line for chnroute.
+# Binary rule-sets compiled from the data files of ../data, the ones nftables
+# reads: one suffix per line for the domain lists, one CIDR per line for
+# chnroute.
 SING_BOX="${SING_BOX:-sing-box}"
 data_dir="${DATA_DIR:-../data}"
 source_json=$(mktemp "$out/rule-set.XXXXXX")
