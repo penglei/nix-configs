@@ -1,5 +1,7 @@
-result
+/result
 /local
 .envrc
 *.pyc
 *-subscribe-*.txt
+/.direnv
+/result-router

@@ -22,6 +22,7 @@
       zsh-vi-mode.enable = false;
     }];
     router.modules = slim.modules ++ [
+      ./hm-modules/git.nix
       ./hm-modules/tig.nix
       ./hm-modules/neovim.nix
       { home.sessionVariables = { LC_TIME = "en_CN.UTF-8"; }; }

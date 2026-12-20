@@ -3,6 +3,7 @@
 {
   environment.systemPackages = with pkgs; [
     git
+    git-lfs # the repository tracks stuff/pre-builtis with lfs
     ripgrep
     pstree
     file
