@@ -44,8 +44,8 @@ in {
       # Upstream dns servers to which requests should be forwarded: only
       # sing-box's DNS module, which resolves the LAN's and the router's queries
       # and picks the real server behind them. dnsmasq is the cache in front of
-      # it and does not choose between servers itself. The ECS is set by
-      # sing-box per rule.
+      # it and does not choose between servers itself. While sing-box is not
+      # running, the LAN has no resolver.
       # debug upstream: dig +noedns +nocookie +retry=0 @127.0.0.1 -p 29753 www.google.com
       server = [ "127.0.0.1#29753" ];
 
