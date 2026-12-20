@@ -44,7 +44,7 @@ fun value =>
       {
         rule_set = "geosite-category-ads-all",
         action = "reject",
-        method = "default", # 回 NXDOMAIN；改成 "drop" 则不应答
+        method = "default", # 回 REFUSED；改成 "drop" 则不应答
       },
       # 2. 国内域名：手写的后缀、china-list（含手工补充）和 geosite 的国内列表
       {
