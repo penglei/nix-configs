@@ -35,17 +35,12 @@
       },
       {
         "action": "route",
-        "client_subnet": "222.210.108.0/24",
         "rule_set": [
           "gfw-list",
           "site-proxy",
           "geosite-geolocation-!cn"
         ],
         "server": "abroad-dns"
-      },
-      {
-        "action": "route-options",
-        "client_subnet": "222.210.108.0/24"
       }
     ],
     "servers": [
