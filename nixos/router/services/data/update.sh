@@ -2,6 +2,9 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 ## sources
 ## https://github.com/Loyalsoldier/v2ray-rules-dat
 ## https://github.com/Loyalsoldier/geoip

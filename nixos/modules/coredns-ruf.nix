@@ -34,6 +34,7 @@ let
             tls_servername cloudflare-dns.com
         }
     }
+    #腾讯云内网DNS
     .:15303 {
       forward github.com 183.60.82.98 183.60.83.19
       forward googlevideo.com 183.60.82.98 183.60.83.19
