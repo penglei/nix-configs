@@ -102,23 +102,8 @@ fun value =>
         action = "route",
         server = "cn-dns",
       },
-      # 2. 国外域名。abroad-dns 的 detour 是 select-dns，所以解析跟着当前线路走
-      {
-        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
-        action = "route",
-        server = "abroad-dns",
-        client_subnet = ecs,
-      },
-
-      # # 屏蔽广告DNS解析
-      # {
-      #   rule_set = "geosite-category-ads-all",
-      #   action = "reject",
-      #   method = "default", #reject option
-      # },
-
-      # 3. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
-      # 解析，响应里有 IP 落在 chnroute 里就采用它，否则交给 final。
+      # 2. 不在任何列表里的域名，按 chinadns-ng 的办法用 IP 判断：先用国内 dns
+      # 解析，响应里有 IP 落在 chnroute 里就采用它，否则继续往下。
       # chnroute 与 nftables 放行直连用的是同一份数据（../data/chnroute.txt）。
       {
         action = "evaluate",
@@ -129,6 +114,32 @@ fun value =>
         rule_set = ["chnroute", "chnroute6"],
         action = "route",
         server = "cn-dns",
+      },
+
+      # # 屏蔽广告DNS解析
+      # {
+      #   rule_set = "geosite-category-ads-all",
+      #   action = "reject",
+      #   method = "default", #reject option
+      # },
+
+      # Everything still unmatched ends up abroad, and the IPv6 lines cannot
+      # reach an IPv6 destination: the airport's node answers every IPv6
+      # connection with a reset in the TLS handshake. Answer AAAA with nothing
+      # so clients use IPv4, instead of an address the proxy cannot connect
+      # to. Rules 1 and 2 come first, so domestic domains keep their IPv6.
+      {
+        query_type = "AAAA",
+        action = "predefined",
+        rcode = "NOERROR",
+      },
+
+      # 3. 国外域名。abroad-dns 的 detour 是 select-dns，所以解析跟着当前线路走
+      {
+        rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
+        action = "route",
+        server = "abroad-dns",
+        client_subnet = ecs,
       },
 
       # Everything left goes to `final` (abroad-dns), so set the subnet here.

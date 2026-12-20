@@ -16,16 +16,6 @@
         "server": "cn-dns"
       },
       {
-        "action": "route",
-        "client_subnet": "222.210.108.0/24",
-        "rule_set": [
-          "gfw-list",
-          "site-proxy",
-          "geosite-geolocation-!cn"
-        ],
-        "server": "abroad-dns"
-      },
-      {
         "action": "evaluate",
         "server": "cn-dns"
       },
@@ -37,6 +27,21 @@
           "chnroute6"
         ],
         "server": "cn-dns"
+      },
+      {
+        "action": "predefined",
+        "query_type": "AAAA",
+        "rcode": "NOERROR"
+      },
+      {
+        "action": "route",
+        "client_subnet": "222.210.108.0/24",
+        "rule_set": [
+          "gfw-list",
+          "site-proxy",
+          "geosite-geolocation-!cn"
+        ],
+        "server": "abroad-dns"
       },
       {
         "action": "route-options",
