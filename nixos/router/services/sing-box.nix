@@ -92,12 +92,6 @@ in
       bash
       jq
     ];
-    #preStart = ''
-    #  echo "working directory: $(pwd)"
-    #  echo "RUNTIME_DIRECTORY: $RUNTIME_DIRECTORY"
-    #  rm -f ''${STATE_DIRECTORY}/rule_exts;
-    #  ln -sf ${./templates/rule_exts} $STATE_DIRECTORY/rule_exts
-    #'';
     preStart = ''
       # Always point rule_exts at the running generation: with dirty.lock set
       # the old link would outlive its store path and sing-box could not start.

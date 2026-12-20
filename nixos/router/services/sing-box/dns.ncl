@@ -1,6 +1,5 @@
 #❯ dig ipv6.google.com AAAA @127.0.0.1 -p 29753
 #❯ dig +noedns +qr +retry=0 @127.0.0.1 -p 29753 www.google.com
-
 fun value =>
   let addr = import "./addr.ncl" in
   # No client_subnet is sent to abroad-dns. sing-box only takes a fixed
@@ -9,47 +8,36 @@ fun value =>
   # locates the client by the address the query comes from, i.e. the exit.
   {
     #servers是特殊的dns outbound
-    servers =
-      [
-        # {
-        #   tag = "cn-dns",
-        #   type = "https",
-        #   server = value.china_dns,
-        #   server_port = 443,
-        #   path = "/dns-query", #default
+    servers = [
+      {
+        tag = "cn-dns",
+        type = "udp",
+        server = value.china_dns,
+      },
+      {
+        tag = "abroad-dns",
+        type = "https",
+        #"dns.google", #8.8.8.8,8.8.4.4,2001:4860:4860::8888,2001:4860:4860::8844
+        server = "dns.quad9.net", #9.9.9.9,149.112.112.112
+        server_port = 443,
+        # path = "/dns-query", #default
+        domain_resolver = "cn-dns", # 建连接前resolver自身的域名需要先解析好。
 
-        #   ##Deprecated: detour to an empty direct outbound makes no sense
-        #   #detour = "out-direct",
-        # },
-        {
-          tag = "cn-dns",
-          type = "udp",
-          server = value.china_dns,
-        },
-        {
-          tag = "abroad-dns",
-          type = "https",
-          #"dns.google", #8.8.8.8,8.8.4.4,2001:4860:4860::8888,2001:4860:4860::8844
-          server = "dns.quad9.net", #9.9.9.9,149.112.112.112
-          server_port = 443,
-          # path = "/dns-query", #default
-          domain_resolver = "cn-dns", # 建连接前resolver自身的域名需要先解析好。
+        detour = "select-dns", #dns请求本身走国外
+      },
 
-          detour = "select-dns", #dns请求本身走国外
-        },
-
-        #代理内部使用的dns resolver，可提供给sing-box进程内使用，如:
-        #rule resolve action 或  outbound domain_resolver 。
-        #这个server tag只是一个占位符，用以表达**sing-box内部Resolver服务**，
-        #任何dns rules 不得将流量转发到该server，
-        #否则解析过程会形成loop。
-        {
-          tag = "dns-internal",
-          type = "udp",
-          server = "127.0.0.1",
-          server_port = addr.self_dns, #必须在inbound中配置该服务。
-        },
-      ],
+      #代理内部使用的dns resolver，可提供给sing-box进程内使用，如:
+      #rule resolve action 或  outbound domain_resolver 。
+      #这个server tag只是一个占位符，用以表达**sing-box内部Resolver服务**，
+      #任何dns rules 不得将流量转发到该server，
+      #否则解析过程会形成loop。
+      {
+        tag = "dns-internal",
+        type = "udp",
+        server = "127.0.0.1",
+        server_port = addr.self_dns, #必须在inbound中配置该服务。
+      },
+    ],
     rules = [
       # 1. 国内域名：手写的后缀、china-list（含手工补充）和 geosite 的国内列表
       {

@@ -24,17 +24,11 @@ in
     #  "route"            #default, next to outbound
     #  "reject"           #obvious
     #  "hijack-dns"       #劫持DNS请求
-    #  "route-options"    #? add more information?
+    #  "route-options"    #set options on the connection, e.g. override_destination
     #  "sniff"            #sniff protocol
     #  "resolve"          #resolve request destination from carried domain to IP addresse
-    #  "direct"           #direct
+    #  (to go direct, route to the outbound "out-direct" instead)
     #
-
-    # ##for developing
-    # {
-    #   inbound = "mixed-proxy",
-    #   outbound = "line-hk-alpha-via-airport",
-    # },
 
     #performs protocol, domain and client sniffing
     #大部分流量都能嗅探出域名，所以其实很少需要reverse_mapping 来resolve连接的域名。
@@ -57,18 +51,6 @@ in
       ],
       action = "hijack-dns" #The dns request will be routed by dns.route.
     },
-
-    # Maybe we can override destination ip to ipv6 for geo determination
-    # #Internally resolve destination from domain to IP addresses.
-    # #If the inbound is a proxy protocol such as SOCKS5, HTTP_PROXY,
-    # #or others that carry domain information, DNS resolution can be
-    # #performed at an early stage. This allows subsequent rules to
-    # #make decisions based on the geographical attributes of the internal resolved IP address.
-    # {
-    #   action = "resolve",
-    #   strategy = "ipv4_only", #"prefer_ipv4",   #dns.strategy will be used by default
-    #   server = "dns-internal",
-    # },
 
     ###split traffic
 
