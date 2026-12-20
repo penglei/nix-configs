@@ -348,12 +348,6 @@
         "type": "local"
       },
       {
-        "format": "source",
-        "path": "rule_exts/site-hk-alpha.json",
-        "tag": "site-hk-alpha",
-        "type": "local"
-      },
-      {
         "format": "binary",
         "path": "rule_exts/china-list.srs",
         "tag": "china-list",
@@ -467,8 +461,9 @@
         "outbound": "out-direct"
       },
       {
+        "network": "tcp",
         "outbound": "select-hk-alpha",
-        "rule_set": "site-hk-alpha"
+        "port": 22
       },
       {
         "outbound": "select-ai",

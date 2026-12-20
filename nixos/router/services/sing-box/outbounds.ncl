@@ -87,8 +87,8 @@ in
     default = "current-line",
     interrupt_exist_connections = false,
   },
-  # The domains on the rule set site-hk-alpha. It goes by hk-alpha unless the
-  # current line is chosen here.
+  # The hk-alpha path, for the traffic the current line does not carry: SSH
+  # at present. Rules point at it the way they point at the other selectors.
   {
     tag = "select-hk-alpha",
     type = "selector",

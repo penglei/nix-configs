@@ -87,12 +87,10 @@ in
       outbound = "out-direct",
     },
 
-    # The domains listed in site-hk-alpha go by their own selector, whose
-    # default is hk-alpha: the airport's nodes get no answer from GitHub on
-    # port 22. One rule covers the LAN's traffic and the requests that carry a
-    # domain; a LAN client that connects to an address matches through the
-    # reverse mapping that the DNS module keeps.
-    { rule_set = "site-hk-alpha", outbound = "select-hk-alpha" },
+    # SSH goes by hk-alpha: the airport's nodes get no answer from some
+    # servers on port 22, GitHub among them. SSH carries no domain that could
+    # be matched, so it is told apart by its port alone.
+    { network = "tcp", port = 22, outbound = "select-hk-alpha" },
 
     # AI services go by their own selector, so that a line can be set aside
     # for them later. One rule covers the LAN's IPv4 and IPv6 and the requests
