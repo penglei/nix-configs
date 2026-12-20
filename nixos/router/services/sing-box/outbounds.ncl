@@ -10,7 +10,8 @@
 # over the subscriptions, are not written here: the service adds them from the
 # subscriptions of the sops document sing-box/proxies when it starts
 # (hack/merge-proxies.jq), right after current-line. At least one subscription
-# is therefore needed.
+# is therefore needed. The same script adds "line-ai", the selector over the
+# airport's nodes of the AI regions, which select-ai points at.
 let lib = import "lib.ncl" in
 let hk-alpha-site = {
   type = "shadowtls",
@@ -76,15 +77,17 @@ in
     default = "line-hk-alpha-via-airport",
     interrupt_exist_connections = false,
   },
-  # AI services. Equal to the current line until a line is set aside for
-  # them: add it to outbounds and make it the default here.
+  # AI services, sent through the nodes of the regions that serve them: the
+  # AI regions of the airport (see hack/merge-proxies.jq), the first Japan
+  # node by default. The current line stays as the alternative.
   {
     tag = "select-ai",
     type = "selector",
     outbounds = [
+      "line-ai",
       "current-line",
     ],
-    default = "current-line",
+    default = "line-ai",
     interrupt_exist_connections = false,
   },
   # The hk-alpha path, for the traffic the current line does not carry: SSH

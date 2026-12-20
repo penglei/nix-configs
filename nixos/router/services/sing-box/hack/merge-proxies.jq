@@ -16,6 +16,14 @@
 # .outbounds, so that the dashboard lists them next to it. No subscription is
 # known here by name: outbounds.ncl refers to the airport as "line-airport"
 # only.
+#
+# "line-ai" is the selector over the airport's nodes of the AI regions, for
+# the AI services, which not every region serves: select-ai in outbounds.ncl
+# points at it. Its default is the first node of the first region.
+
+# The AI regions, in the order of preference. A node belongs to a region when
+# its name starts with it.
+def ai_regions: ["日本", "新加坡", "美国"];
 
 # sing-box's field is the numeric server_port; a hand-maintained line writes
 # `port`.
@@ -78,11 +86,29 @@ def server_ports:
     default: $selectors[0].tag,
     interrupt_exist_connections: false
   } as $airport
+| [
+    ai_regions
+    | to_entries[]
+    | .key as $rank
+    | .value as $region
+    | $nodes[]
+    | select(.proxy | startswith($region))
+    | .outbound.tag
+  ] as $ai_members
+# Without a node of these regions there is nothing to choose: the AI services
+# then follow the airport like the rest.
+| {
+    tag: "line-ai",
+    type: "selector",
+    outbounds: (if ($ai_members | length) > 0 then $ai_members else ["line-airport"] end),
+    default: (if ($ai_members | length) > 0 then $ai_members[0] else "line-airport" end),
+    interrupt_exist_connections: false
+  } as $ai
 | .outbounds |= (
     map(if $lines[.tag] then . * $lines[.tag] else . end) as $outbounds
     # after current-line, or at the end when the config has none
     | ([ $outbounds[].tag ] | index("current-line") // length - 1) as $after
     | $outbounds[:$after + 1]
-      + [$airport] + $selectors + [$nodes[].outbound]
+      + [$airport] + [$ai] + $selectors + [$nodes[].outbound]
       + $outbounds[$after + 1:]
   )
