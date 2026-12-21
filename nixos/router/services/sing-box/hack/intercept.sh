@@ -20,6 +20,14 @@ PROXY_NFTABLE=global-proxy
 # `accept` in that chain turns the proxy off and forwards those flows directly.
 FALLBACK_CHAIN="sing-box-down"
 
+# The LAN interface: its on-link subnets are the sources of the proxied packets.
+LAN_IFACE=br-lan
+
+lan_subnets() {
+  # sed, not awk: the service unit's PATH has no awk.
+  ip -4 route show proto kernel scope link dev ${LAN_IFACE} | sed -nE 's/^([0-9.]+\/[0-9]+) .*/\1/p'
+}
+
 # The chain belongs to the declarative ruleset and is briefly absent while
 # nftables reloads, which can coincide with these hooks; that is not an error.
 proxy_up() {
@@ -37,6 +45,22 @@ start_intercept() {
   ip -4 route replace local default dev lo table ${PROXY_ROUTE_TABLE}
   if ! (ip -4 rule show | grep -q ${PROXY_ROUTE_TABLE}); then
     ip -4 rule add from all fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}
+  fi
+
+  # The kernel's reverse-path check of a LAN packet follows the packet mark
+  # once anything sets net.ipv4.conf.all.src_valid_mark; NetBird does when it
+  # manages routes. The check looks up the LAN client's own address with the
+  # proxy mark, finds it in PROXY_ROUTE_TABLE as a local route, and the packet
+  # is dropped as a martian source before it reaches sing-box. Send the check
+  # to the main table. It has to sit before the fwmark rule to be seen, and
+  # it only matches traffic to the LAN, which the main table already carries.
+  fwmark_pref=$(ip -4 rule show | sed -nE "s/^([0-9]+):.*fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}/\1/p" | head -n 1)
+  if (( ${fwmark_pref:-0} > 1 )); then
+    for lan_subnet in $(lan_subnets); do
+      if ! (ip -4 rule show | grep -qF "to ${lan_subnet} lookup main"); then
+        ip -4 rule add pref $((fwmark_pref - 1)) to ${lan_subnet} lookup main
+      fi
+    done
   fi
 
   ip -6 route replace local default dev lo table ${PROXY_ROUTE_TABLE}
@@ -58,6 +82,9 @@ stop_intercept() {
   fi
 
   ip -4 route del local default dev lo table $PROXY_ROUTE_TABLE || true
+  for lan_subnet in $(lan_subnets); do
+    while ip -4 rule del to ${lan_subnet} lookup main 2>/dev/null; do true; done
+  done
   if (ip -4 rule show | grep -q $PROXY_ROUTE_TABLE); then
     ip -4 rule del from all fwmark ${PROXY_FWMARK} lookup $PROXY_ROUTE_TABLE
   fi
