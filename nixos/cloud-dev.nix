@@ -24,7 +24,7 @@
   # behind a certificate every client trusts on its own.
   netbird-client = {
     enable = true;
-    managementUrl = "https://pltt.ybyte.org:21529";
+    managementUrl = "https://vnet.ybyte.org:6443";
     hostname = "cloud-dev";
     # From sops, decrypted at boot from this host's own secrets file.
     setupKeyFile = config.sops.secrets."netbird/setup-key".path;

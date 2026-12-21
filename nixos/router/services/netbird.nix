@@ -9,24 +9,11 @@
 }:
 
 let
-  # The address the control plane advertises to peers: its own host name, on
-  # the entry point's port.
+  # The address the control plane is reached at, and advertises to peers: its
+  # own host name on the entry point's port.
   domain = "vnet.ybyte.org";
   port = config.entry.port;
   base = "https://${domain}:${toString port}";
-
-  # Peers that registered before the move to that address still reach the
-  # control plane under the former name and port, until each has moved.
-  legacy = {
-    domain = "pltt.ybyte.org";
-    port = 21529;
-  };
-  legacyBase = "https://${legacy.domain}:${toString legacy.port}";
-  # The host names the control plane answers on.
-  hosts = [
-    domain
-    legacy.domain
-  ];
 
   secret = name: config.sops.secrets."netbird/${name}".path;
 
@@ -123,12 +110,10 @@ in
     # access token. Only answers while the instance has no account.
     systemd.services.netbird-management.environment.NB_SETUP_PAT_ENABLED = "true";
 
-    # The router itself as a peer. It stays on the former address until the
-    # other peers have moved: pointing a client at another address of the same
-    # control plane makes it register again.
+    # The router itself as a peer.
     netbird-client = {
       enable = true;
-      managementUrl = legacyBase;
+      managementUrl = base;
       hostname = "router";
       setupKeyFile = secret "setup-key";
       environment = {
@@ -187,53 +172,47 @@ in
       authSecretFile = secret "relay-auth-secret";
     };
 
-    # The entry point owns the listeners and the certificate (nginx.nix). The
-    # former name keeps its own port until the last peer has moved.
-    entry.hosts = lib.genAttrs hosts (_: { }) // {
-      ${legacy.domain}.port = legacy.port;
-    };
-    services.nginx = {
-      # What NetBird serves under each of its names.
-      virtualHosts = lib.genAttrs hosts (_: {
-        # Everything not matched below is the dashboard's static files.
-        root = config.services.netbird.server.dashboard.finalDrv;
-        # gRPC and the relay keep their connections open for days.
-        extraConfig = ''
-          client_header_timeout 1d;
-          client_body_timeout 1d;
+    # The entry point owns the listener and the certificate (nginx.nix).
+    entry.hosts.${domain} = { };
+    services.nginx.virtualHosts.${domain} = {
+      # Everything not matched below is the dashboard's static files.
+      root = config.services.netbird.server.dashboard.finalDrv;
+      # gRPC and the relay keep their connections open for days.
+      extraConfig = ''
+        client_header_timeout 1d;
+        client_body_timeout 1d;
+      '';
+      # Paths like /nb-auth that the login redirects to exist only in the
+      # dashboard's JavaScript, so unknown paths fall back to its entry page.
+      locations = {
+        "/".tryFiles = "$uri $uri.html $uri/ /index.html";
+        # The relay's WebSocket; plain HTTP upstream, TLS ends here.
+        "~ ^/(relay|ws-proxy/)".extraConfig = ''
+          proxy_pass http://127.0.0.1:${toString relayPort};
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "Upgrade";
+          proxy_set_header Host $host;
+          proxy_read_timeout 1d;
         '';
-        # Paths like /nb-auth that the login redirects to exist only in the
-        # dashboard's JavaScript, so unknown paths fall back to its entry page.
-        locations = {
-          "/".tryFiles = "$uri $uri.html $uri/ /index.html";
-          # The relay's WebSocket; plain HTTP upstream, TLS ends here.
-          "~ ^/(relay|ws-proxy/)".extraConfig = ''
-            proxy_pass http://127.0.0.1:${toString relayPort};
-            proxy_http_version 1.1;
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection "Upgrade";
-            proxy_set_header Host $host;
-            proxy_read_timeout 1d;
-          '';
-          "~ ^/signalexchange\\.SignalExchange/".extraConfig = ''
-            grpc_pass grpc://127.0.0.1:${toString signalGrpcPort};
-            grpc_read_timeout 1d;
-            grpc_send_timeout 1d;
-            grpc_socket_keepalive on;
-          '';
-          "~ ^/management\\.ManagementService/".extraConfig = ''
-            grpc_pass grpc://127.0.0.1:${toString mgmtPort};
-            grpc_read_timeout 1d;
-            grpc_send_timeout 1d;
-            grpc_socket_keepalive on;
-          '';
-          "~ ^/(api|oauth2)/".extraConfig = ''
-            proxy_pass http://127.0.0.1:${toString mgmtPort};
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-          '';
-        };
-      });
+        "~ ^/signalexchange\\.SignalExchange/".extraConfig = ''
+          grpc_pass grpc://127.0.0.1:${toString signalGrpcPort};
+          grpc_read_timeout 1d;
+          grpc_send_timeout 1d;
+          grpc_socket_keepalive on;
+        '';
+        "~ ^/management\\.ManagementService/".extraConfig = ''
+          grpc_pass grpc://127.0.0.1:${toString mgmtPort};
+          grpc_read_timeout 1d;
+          grpc_send_timeout 1d;
+          grpc_socket_keepalive on;
+        '';
+        "~ ^/(api|oauth2)/".extraConfig = ''
+          proxy_pass http://127.0.0.1:${toString mgmtPort};
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        '';
+      };
     };
 
     # The relay's STUN port; peers reach everything else through the entry
