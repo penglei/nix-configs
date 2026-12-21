@@ -91,6 +91,13 @@ in
       nftables
       bash
       jq
+      # The unit's scripts and anything run by hand under its PATH should not
+      # depend on text tools that other packages happen to pull in.
+      gawk
+      gnused
+      findutils
+      gnugrep
+      diffutils
     ];
     preStart = ''
       # Always point rule_exts at the running generation: with dirty.lock set

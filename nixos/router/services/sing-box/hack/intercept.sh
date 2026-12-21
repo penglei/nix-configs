@@ -24,7 +24,6 @@ FALLBACK_CHAIN="sing-box-down"
 LAN_IFACE=br-lan
 
 lan_subnets() {
-  # sed, not awk: the service unit's PATH has no awk.
   ip -4 route show proto kernel scope link dev ${LAN_IFACE} | sed -nE 's/^([0-9.]+\/[0-9]+) .*/\1/p'
 }
 
