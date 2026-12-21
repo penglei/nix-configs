@@ -120,6 +120,7 @@
       alttab
       snipaste
       shiori # web bookmarks
+      netbird # client; the daemon is installed as described in darwin/netbird.nix
 
       trash-cli
 

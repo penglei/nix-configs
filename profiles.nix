@@ -31,6 +31,7 @@
       sops-nix.homeManagerModule
       ./secrets
       ./hm-modules/darwin/sops.nix
+      ./hm-modules/darwin/netbird.nix
       ./hm-modules/darwin/launchd.nix
       ./hm-modules/alacritty.nix
       ./hm-modules/rio.nix

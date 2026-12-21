@@ -26,15 +26,6 @@
     enable = true;
     managementUrl = "https://vnet.ybyte.org:6443";
     hostname = "cloud-dev";
-    # From sops, decrypted at boot from this host's own secrets file.
-    setupKeyFile = config.sops.secrets."netbird/setup-key".path;
-  };
-  # This host's key (derived from its ssh host key) opens cloud-dev.yaml and
-  # nothing else, so it never gets the repository's other secrets. They are
-  # decrypted when the system is activated, before any service starts.
-  sops = {
-    defaultSopsFile = ../secrets/cloud-dev.yaml;
-    secrets."netbird/setup-key" = { };
   };
   # To select the home network's routes (the LAN behind the router).
   services.netbird.useRoutingFeatures = "client";

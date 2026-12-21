@@ -1,10 +1,18 @@
-# A machine as a NetBird peer, registered with a setup key. The control
-# plane is the router's (nixos/router/services/netbird.nix), behind a
-# publicly trusted certificate.
+# A machine as a NetBird peer of the control plane in
+# nixos/router/services/netbird.nix, behind a publicly trusted certificate.
+#
+# A peer registers once, by hand: run `netbird up --setup-key <key>` as root
+# with a one-off key from the dashboard, in the daemon's environment
+# (`systemctl show netbird -p Environment`). From then on the daemon reconnects
+# on its own with the identity it keeps in its state directory, so no setup key
+# is kept on the machine. It registers again only for a new disk, or after the
+# peer was deleted in the dashboard.
 { lib, config, ... }:
 
-let cfg = config.netbird-client;
-in {
+let
+  cfg = config.netbird-client;
+in
+{
   options.netbird-client = with lib; {
     enable = mkEnableOption "NetBird client";
 
@@ -12,15 +20,10 @@ in {
 
     hostname = mkOption { type = types.str; };
 
-    setupKeyFile = mkOption {
-      type = types.path;
-      description = "Root-readable file holding the setup key (the `nodes` key in the dashboard).";
-    };
-
     environment = mkOption {
       type = types.attrsOf types.str;
       default = { };
-      description = "Extra NB_* variables for the daemon and for `netbird up`.";
+      description = "Extra NB_* variables for the daemon.";
     };
   };
 
@@ -31,15 +34,8 @@ in {
       environment = {
         NB_MANAGEMENT_URL = cfg.managementUrl;
         NB_HOSTNAME = cfg.hostname;
-      } // cfg.environment;
-      login = {
-        enable = true;
-        inherit (cfg) setupKeyFile;
-      };
+      }
+      // cfg.environment;
     };
-    # The module's login unit only gets the setup key; `netbird up` needs the
-    # same environment as the daemon to find the management server.
-    systemd.services.netbird-login.environment =
-      config.services.netbird.clients.default.environment;
   };
 }

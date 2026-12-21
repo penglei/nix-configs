@@ -45,7 +45,6 @@ in
       "netbird/relay-auth-secret"
       "netbird/datastore-key"
       "netbird/idp-session-key"
-      "netbird/setup-key"
     ];
 
     services.netbird.server = {
@@ -128,7 +127,6 @@ in
       enable = true;
       managementUrl = base;
       hostname = "router";
-      setupKeyFile = secret "setup-key";
       environment = {
         # NetBird's DNS would manage the router's systemd-resolved.
         NB_DISABLE_DNS = "true";
