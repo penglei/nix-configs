@@ -19,9 +19,8 @@
   boot.loader.timeout = 1;
   boot.kernelModules = [ "wireguard" ];
 
-  # A peer of the home NetBird network. Its control plane runs on the router
-  # behind a certificate of the router's own CA, which must be trusted here.
-  security.pki.certificateFiles = [ ./router/services/netbird/ca.pem ];
+  # A peer of the home NetBird network. Its control plane runs on the router,
+  # behind a certificate every client trusts on its own.
   netbird-client = {
     enable = true;
     managementUrl = "https://pltt.ybyte.org:21529";

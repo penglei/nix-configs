@@ -1,6 +1,6 @@
 # NetBird's control plane (management, signal, relay) behind one TLS port.
 # The ISP blocks inbound 80/443, so everything is multiplexed on 21529 with a
-# certificate from our own CA (netbird/ca.pem); clients have to trust that CA.
+# Let's Encrypt certificate proven over DNS (security.acme below).
 # The router is a peer too, through ../../modules/netbird-client.nix.
 {
   config,
@@ -41,25 +41,33 @@ in
     netbird.port = 21529;
 
     sops-keys = [
-      "netbird/server-key"
+      "netbird/acme-credentials"
       "netbird/relay-auth-secret"
       "netbird/datastore-key"
       "netbird/idp-session-key"
       "netbird/setup-key"
     ];
-    # nginx tests its configuration as the nginx user before starting as root.
-    sops.secrets."netbird/server-key" = {
-      owner = "nginx";
-      group = "nginx";
-    };
 
-    # The router's own client talks to the control plane over this certificate.
-    security.pki.certificateFiles = [ ./netbird/ca.pem ];
+    # The domain is hosted at DNSPod, reached through the Tencent Cloud API;
+    # the credentials are the two TENCENTCLOUD_* variables lego reads. The
+    # certificate services run as the acme user and read the file themselves.
+    security.acme = {
+      acceptTerms = true;
+      defaults.email = "lambit@qq.com";
+      certs.${domain} = {
+        dnsProvider = "tencentcloud";
+        environmentFile = secret "acme-credentials";
+        # nginx runs as its own user and reads the key.
+        group = "nginx";
+        reloadServices = [ "nginx.service" ];
+      };
+    };
+    sops.secrets."netbird/acme-credentials".owner = "acme";
 
     services.netbird.server = {
       enable = true;
       inherit domain;
-      # Our own vhost: custom port, own certificate and the relay's route.
+      # Our own vhost: a custom port and the relay's route.
       enableNginx = false;
 
       # Logs in against the management service's embedded IdP; the values are
@@ -206,8 +214,7 @@ in
             ssl = true;
           }
         ];
-        sslCertificate = ./netbird/server.pem;
-        sslCertificateKey = secret "server-key";
+        useACMEHost = domain;
         # Everything not matched below is the dashboard's static files.
         root = config.services.netbird.server.dashboard.finalDrv;
         # gRPC and the relay keep their connections open for days.

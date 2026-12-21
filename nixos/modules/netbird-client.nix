@@ -1,7 +1,6 @@
 # A machine as a NetBird peer, registered with a setup key. The control
-# plane is the router's (nixos/router/services/netbird.nix); the machine must
-# trust the CA in nixos/router/services/netbird/ca.pem, see
-# `security.pki.certificateFiles`.
+# plane is the router's (nixos/router/services/netbird.nix), behind a
+# publicly trusted certificate.
 { lib, config, ... }:
 
 let cfg = config.netbird-client;
