@@ -2,7 +2,8 @@ final: prev:
 let
   pkgs = final;
 in
-with pkgs;
+(import ./networking/netbird.nix { inherit (pkgs) lib fetchFromGitHub; }) final prev
+// (with pkgs;
 {
   # apple_sdk_extend.frameworks = let
   #   apple_sdk_maker = callPackage ./darwin/framework.nix {
@@ -82,4 +83,4 @@ with pkgs;
 
   miniupnpc = callPackage ./miniupnpc.nix { };
 
-}
+})
