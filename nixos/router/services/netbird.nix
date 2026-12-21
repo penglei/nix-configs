@@ -17,12 +17,20 @@ let
 
   secret = name: config.sops.secrets."netbird/${name}".path;
 
-  # Management and signal listen on loopback in the clear; nginx terminates TLS.
-  mgmtPort = config.services.netbird.server.management.port;
-  # The signal service serves gRPC on this fixed "legacy" port; its own
-  # --port (8012) speaks WebSocket and does not answer gRPC clients properly.
-  signalGrpcPort = 10000;
-  relayPort = 33080;
+  # The ports the control plane listens on, grouped by service: the service
+  # itself first, then what it serves alongside. nginx forwards to them and
+  # terminates TLS; nothing outside the router reaches them directly.
+  ports = {
+    # 10000 is NetBird's own choice: unless it is the signal service's main
+    # port, the service also opens a second gRPC listener there for old agents.
+    signal = 10000;
+    signalMetrics = 10001;
+    management = 10010;
+    managementMetrics = 10011;
+    relay = 10020;
+    relayMetrics = 10021;
+    relayHealth = 10022;
+  };
 
   # The domain the peers' names live under.
   dnsDomain = "vnet.lan";
@@ -63,6 +71,11 @@ in
       };
 
       management = {
+        port = ports.management;
+        metricsPort = ports.managementMetrics;
+        # Nothing runs an agent old enough to need the port NetBird keeps
+        # for them, so it stays closed.
+        extraOptions = [ "--disable-legacy-port" ];
         # Peer names are <hostname>.<domain>. Only the default for the account:
         # the dashboard's setting wins and this keeps a fresh deploy consistent.
         dnsDomain = dnsDomain;
@@ -161,12 +174,22 @@ in
       };
     };
 
+    # The signal service answers gRPC and WebSocket on its one port.
+    services.netbird.server.signal = {
+      port = ports.signal;
+      metricsPort = ports.signalMetrics;
+    };
+
     services.netbird.relay = {
       enable = true;
       settings = {
-        listen-address = ":${toString relayPort}";
+        listen-address = ":${toString ports.relay}";
         exposed-address = "rels://${domain}:${toString port}";
+        # The health check answers /health; the metrics port serves /metrics.
+        health-listen-address = ":${toString ports.relayHealth}";
+        metrics-port = ports.relayMetrics;
         enable-stun = true;
+        # STUN's standard port: peers learn their public address through it.
         stun-ports = [ 3478 ];
       };
       authSecretFile = secret "relay-auth-secret";
@@ -188,7 +211,7 @@ in
         "/".tryFiles = "$uri $uri.html $uri/ /index.html";
         # The relay's WebSocket; plain HTTP upstream, TLS ends here.
         "~ ^/(relay|ws-proxy/)".extraConfig = ''
-          proxy_pass http://127.0.0.1:${toString relayPort};
+          proxy_pass http://127.0.0.1:${toString ports.relay};
           proxy_http_version 1.1;
           proxy_set_header Upgrade $http_upgrade;
           proxy_set_header Connection "Upgrade";
@@ -196,19 +219,19 @@ in
           proxy_read_timeout 1d;
         '';
         "~ ^/signalexchange\\.SignalExchange/".extraConfig = ''
-          grpc_pass grpc://127.0.0.1:${toString signalGrpcPort};
+          grpc_pass grpc://127.0.0.1:${toString ports.signal};
           grpc_read_timeout 1d;
           grpc_send_timeout 1d;
           grpc_socket_keepalive on;
         '';
         "~ ^/management\\.ManagementService/".extraConfig = ''
-          grpc_pass grpc://127.0.0.1:${toString mgmtPort};
+          grpc_pass grpc://127.0.0.1:${toString ports.management};
           grpc_read_timeout 1d;
           grpc_send_timeout 1d;
           grpc_socket_keepalive on;
         '';
         "~ ^/(api|oauth2)/".extraConfig = ''
-          proxy_pass http://127.0.0.1:${toString mgmtPort};
+          proxy_pass http://127.0.0.1:${toString ports.management};
           proxy_set_header Host $host;
           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         '';
