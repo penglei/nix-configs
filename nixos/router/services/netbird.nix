@@ -1,5 +1,5 @@
 # NetBird's control plane (management, signal, relay) behind the router's TLS
-# entry point (services/nginx.nix): nginx routes the paths below to it.
+# entry point (services/nginx.nix): nginx routes each request to it.
 # The router is a peer too, through ../../modules/netbird-client.nix.
 {
   config,
@@ -9,11 +9,26 @@
 }:
 
 let
-  # The addresses the control plane advertises to peers live on the entry point.
-  inherit (config.entry) domain port;
+  # The address the control plane advertises to peers: its own host name, on
+  # the entry point's port.
+  domain = "vnet.ybyte.org";
+  port = config.entry.port;
+  base = "https://${domain}:${toString port}";
+
+  # Peers that registered before the move to that address still reach the
+  # control plane under the former name and port, until each has moved.
+  legacy = {
+    domain = "pltt.ybyte.org";
+    port = 21529;
+  };
+  legacyBase = "https://${legacy.domain}:${toString legacy.port}";
+  # The host names the control plane answers on.
+  hosts = [
+    domain
+    legacy.domain
+  ];
 
   secret = name: config.sops.secrets."netbird/${name}".path;
-  base = "https://${domain}:${toString port}";
 
   # Management and signal listen on loopback in the clear; nginx terminates TLS.
   mgmtPort = config.services.netbird.server.management.port;
@@ -108,10 +123,12 @@ in
     # access token. Only answers while the instance has no account.
     systemd.services.netbird-management.environment.NB_SETUP_PAT_ENABLED = "true";
 
-    # The router itself as a peer.
+    # The router itself as a peer. It stays on the former address until the
+    # other peers have moved: pointing a client at another address of the same
+    # control plane makes it register again.
     netbird-client = {
       enable = true;
-      managementUrl = base;
+      managementUrl = legacyBase;
       hostname = "router";
       setupKeyFile = secret "setup-key";
       environment = {
@@ -170,10 +187,14 @@ in
       authSecretFile = secret "relay-auth-secret";
     };
 
+    # The entry point owns the listeners and the certificate (nginx.nix). The
+    # former name keeps its own port until the last peer has moved.
+    entry.hosts = lib.genAttrs hosts (_: { }) // {
+      ${legacy.domain}.port = legacy.port;
+    };
     services.nginx = {
-      # The entry point owns the listener and the certificate (nginx.nix);
-      # this is what NetBird serves under its name.
-      virtualHosts.${domain} = {
+      # What NetBird serves under each of its names.
+      virtualHosts = lib.genAttrs hosts (_: {
         # Everything not matched below is the dashboard's static files.
         root = config.services.netbird.server.dashboard.finalDrv;
         # gRPC and the relay keep their connections open for days.
@@ -212,7 +233,7 @@ in
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
           '';
         };
-      };
+      });
     };
 
     # The relay's STUN port; peers reach everything else through the entry

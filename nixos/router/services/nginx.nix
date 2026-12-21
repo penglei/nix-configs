@@ -1,10 +1,10 @@
-# The router's TLS entry point: one nginx port on which services publish
-# their paths. The ISP blocks inbound 80/443, so the port is a custom one and
-# the Let's Encrypt certificate is proven over DNS.
+# The router's TLS entry point: one nginx port on which services are told
+# apart by their host name, each at the root of its own name. The ISP blocks
+# inbound 80/443, so the port is a custom one.
 #
-# A service that wants to be reachable from outside adds to
-# `services.nginx.virtualHosts.${config.entry.domain}` and nothing else. The
-# listener, the certificate and the firewall rule are decided here.
+# A service takes a host name here (`entry.hosts`) and adds to
+# `services.nginx.virtualHosts.<name>` what it serves there. The listener, the
+# certificate and the firewall rule are decided here.
 { lib, config, ... }:
 
 let
@@ -13,26 +13,41 @@ let
 in
 {
   options.entry = with lib; {
-    domain = mkOption {
-      type = types.str;
-      description = "Name the entry point is served under, and the certificate is issued for.";
+    port = mkOption {
+      type = types.port;
+      description = "The port the entry point is reached on from outside.";
     };
-    port = mkOption { type = types.port; };
+    hosts = mkOption {
+      type = types.attrsOf (types.submodule {
+        options.port = mkOption {
+          type = types.port;
+          default = cfg.port;
+          description = "Port this host is served on; the entry point's unless it says otherwise.";
+        };
+      });
+      default = { };
+      description = "Host names the entry point serves, and the certificate covers.";
+    };
   };
 
   config = {
-    entry.domain = "pltt.ybyte.org";
-    entry.port = 21529;
+    entry.port = 6443;
 
-    # The domain is hosted at DNSPod, reached through the Tencent Cloud API;
-    # the credentials are the two TENCENTCLOUD_* variables lego reads. The
-    # certificate services run as the acme user and read the file themselves.
+    # One certificate for every name: a wildcard, which Let's Encrypt only
+    # issues over DNS. The zone is hosted at DNSPod, reached through the
+    # Tencent Cloud API; the credentials are the two TENCENTCLOUD_* variables
+    # lego reads. The certificate services run as the acme user and read the
+    # file themselves.
     sops-keys = [ "netbird/acme-credentials" ];
     sops.secrets."netbird/acme-credentials".owner = "acme";
     security.acme = {
       acceptTerms = true;
       defaults.email = "lambit@qq.com";
-      certs.${cfg.domain} = {
+      # A wildcard covers the third-level names but neither the zone's own
+      # name nor a fourth level, so the zone's name is listed as well.
+      certs."ybyte.org" = {
+        domain = "ybyte.org";
+        extraDomainNames = [ "*.ybyte.org" ];
         dnsProvider = "tencentcloud";
         environmentFile = secret "acme-credentials";
         # lego asks the system's resolvers about the challenge name before it
@@ -49,26 +64,26 @@ in
 
     services.nginx = {
       enable = true;
-      # The ssl settings are only emitted for a vhost marked as SSL.
-      virtualHosts.${cfg.domain} = {
+      virtualHosts = lib.mapAttrs (name: host: {
+        # The ssl settings are only emitted for a vhost marked as SSL.
         onlySSL = true;
         http3 = false;
         listen = [
           {
             addr = "0.0.0.0";
-            port = cfg.port;
+            inherit (host) port;
             ssl = true;
           }
           {
             addr = "[::]";
-            port = cfg.port;
+            inherit (host) port;
             ssl = true;
           }
         ];
-        useACMEHost = cfg.domain;
-      };
+        useACMEHost = "ybyte.org";
+      }) cfg.hosts;
     };
 
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    networking.firewall.allowedTCPPorts = lib.unique (lib.mapAttrsToList (_: host: host.port) cfg.hosts);
   };
 }
