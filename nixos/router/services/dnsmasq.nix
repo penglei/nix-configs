@@ -46,8 +46,8 @@ in {
       # and picks the real server behind them. dnsmasq is the cache in front of
       # it and does not choose between servers itself. While sing-box is not
       # running, the LAN has no resolver.
-      # debug upstream: dig +noedns +nocookie +retry=0 @127.0.0.1 -p 29753 www.google.com
-      server = [ "127.0.0.1#29753" ];
+      # debug upstream: dig +noedns +nocookie +retry=0 @127.0.0.1 -p 21002 www.google.com
+      server = [ "127.0.0.1#${toString (import ./sing-box/ports.nix).self_dns}" ];
 
       dhcp-host = map (v4addr:
         # e.g. "74:e6:e2:fc:e3:2e,192.168.101.199,idrac,infinite"

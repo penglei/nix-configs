@@ -32,12 +32,21 @@ function echo_china_dns_server() {
   fi
 }
 
+# The ports sing-box listens on, as a JSON object from ports.nix, become
+# `value.<name>_port`.
+function echo_ports() {
+  if [ -n "${PORTS_JSON:-}" ]; then
+    jq -r 'to_entries[] | "value." + (.key | ascii_downcase) + "_port = " + (.value | tostring) + ","' <<<"${PORTS_JSON}"
+  fi
+}
+
 ncl_temp_file=$(mktemp "$out/ncl.XXXXXX")
 cat <<EOF >"$ncl_temp_file"
 {
    $(echo_gateway_addr)
    $(echo_dashboard_path)
    $(echo_china_dns_server)
+   $(echo_ports)
 }
 EOF
 

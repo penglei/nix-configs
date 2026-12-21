@@ -3,7 +3,8 @@
 # hands these to the script through its environment.
 {
   fwmark = "0x77";
-  port = "21012";
+  # The port the transparent proxy listens on, for the packets diverted to it.
+  port = toString (import ./ports.nix).tproxy;
   nftable = "global-proxy";
   fallbackChain = "sing-box-down";
 }

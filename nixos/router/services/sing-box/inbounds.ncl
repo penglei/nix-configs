@@ -1,5 +1,6 @@
+fun value =>
 let lib = import "./lib.ncl" in
-let addr = import "addr.ncl" in
+let addr = (import "addr.ncl") value in
 let LoIPv4 = { listen | default = "127.0.0.1", .. } in
 let self_dns_servers =
   (lib.case (addr.self_dns > 0))
@@ -24,7 +25,7 @@ let local_mixed_servers = [
     tag = "mixed-proxy",
     type = "mixed", #socks4, socks4a, socks5, http proxy
     listen | default = "::1",
-    listen_port = 23490,
+    listen_port = addr.mixed,
   }
 ]
 in

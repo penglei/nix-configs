@@ -42,6 +42,7 @@ let
       }
       ''
         export GATEWAY_ADDR=${config.netaddr.ipv4.gateway}
+        export PORTS_JSON='${builtins.toJSON (import ./sing-box/ports.nix)}'
         export DASHBOARD_PATH=${pkgs.sing-box-dashboard}
         export CHINA_DNS_SERVER="<CHINA-DNS-SERVER>"
         export SING_BOX=${lib.getExe pkgs.sing-box-prebuilt}

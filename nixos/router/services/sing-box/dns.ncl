@@ -1,7 +1,7 @@
-#❯ dig ipv6.google.com AAAA @127.0.0.1 -p 29753
-#❯ dig +noedns +qr +retry=0 @127.0.0.1 -p 29753 www.google.com
+#❯ dig ipv6.google.com AAAA @127.0.0.1 -p 21002
+#❯ dig +noedns +qr +retry=0 @127.0.0.1 -p 21002 www.google.com
 fun value =>
-  let addr = import "./addr.ncl" in
+  let addr = (import "./addr.ncl") value in
   # No client_subnet is sent to abroad-dns. sing-box only takes a fixed
   # address there, and the place that matters for a domain resolved abroad is
   # the proxy's exit, which changes with the line. Without it the resolver

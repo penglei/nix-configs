@@ -1,16 +1,12 @@
-let lib = import "./lib.ncl" in
-let macos = false in
-
-if macos then
+# The ports sing-box listens on. They are defined once, in ports.nix next to
+# this file, and reach here when the templates are built (hack/build.sh).
+fun value =>
   {
-    self_dns | default = 29753,
-    tproxy | default = 0,
-  }
-else
-  {
-    self_dns | default = 29753,
-    tproxy = 21012,
+    self_dns = value.self_dns_port,
+    tproxy = value.tproxy_port,
     # WAN-side ShadowTLS inbound for clients outside, see inbounds.ncl.
     # 0 disables it.
-    shadowtls | default = 23491,
+    shadowtls = value.shadowtls_port,
+    # A socks and http proxy on the router itself, see inbounds.ncl.
+    mixed = value.mixed_port,
   }

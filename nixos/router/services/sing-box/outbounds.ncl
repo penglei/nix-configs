@@ -129,7 +129,7 @@ in
   },
 
 ##relays {
-  ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:23490" %h %p' x.x.x.x uname -a
+  ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:21004" %h %p' x.x.x.x uname -a
   {
     tag = "line-hk-alpha-via-airport",
     detour = "_dial-hk-alpha-via-airport",

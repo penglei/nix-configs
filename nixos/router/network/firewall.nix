@@ -18,9 +18,13 @@
     enable = true;
     logRefusedConnections = false;
     logRefusedPackets = false;
-    # 23491: sing-box's inbound for clients from outside; keep in step with
-    # `shadowtls` in services/sing-box/addr.ncl.
-    allowedTCPPorts = [ 80 443 22 23491 ]; # extras
+    # sing-box's inbound for clients from outside.
+    allowedTCPPorts = [
+      80
+      443
+      22
+      (import ../services/sing-box/ports.nix).shadowtls
+    ]; # extras
     extraInputRules = ''
       iifname != ${config.netaddr.iface.wan.name} accept
     '';
