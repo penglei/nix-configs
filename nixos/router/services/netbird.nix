@@ -5,6 +5,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -21,6 +22,11 @@ let
   # --port (8012) speaks WebSocket and does not answer gRPC clients properly.
   signalGrpcPort = 10000;
   relayPort = 33080;
+
+  # The domain the peers' names live under.
+  dnsDomain = "vnet.lan";
+  # Where dnsmasq reads the address of the router's NetBird DNS server.
+  dnsUpstreamFile = "/var/lib/dnsmasq/netbird-servers.conf";
 in
 {
   imports = [ ../../modules/netbird-client.nix ];
@@ -75,7 +81,7 @@ in
       management = {
         # Peer names are <hostname>.<domain>. Only the default for the account:
         # the dashboard's setting wins and this keeps a fresh deploy consistent.
-        dnsDomain = "vnet.lan";
+        dnsDomain = dnsDomain;
         # Unused: with the embedded IdP the management service derives its
         # OIDC endpoints from EmbeddedIdP.Issuer and skips this one.
         oidcConfigEndpoint = "${base}/.well-known/openid-configuration";
@@ -133,6 +139,43 @@ in
     };
     # The router is the routing peer that publishes the home LAN.
     services.netbird.useRoutingFeatures = "server";
+
+    # dnsmasq resolves every name for the router and the LAN, so the peers'
+    # names go to it as well, even though NetBird's DNS management is off
+    # above. The client's DNS server answers only the NetBird domain and
+    # listens on the client's own address, which changes when the account's
+    # range is reallocated; netbird/dns-upstream.sh writes that address here
+    # and dnsmasq re-reads the file on reload.
+    services.dnsmasq.settings.servers-file = dnsUpstreamFile;
+    systemd.services.dnsmasq.preStart = ''
+      # Empty until the NetBird client is up; dnsmasq reads it when it starts.
+      touch ${dnsUpstreamFile}
+      chmod 0644 ${dnsUpstreamFile}
+    '';
+    systemd.services.netbird-dns-upstream = {
+      description = "Point dnsmasq at the NetBird client's DNS server";
+      after = [ "netbird.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        path = with pkgs; [ iproute2 systemd coreutils gnused ];
+        Environment = [
+          "NETBIRD_IFACE=wt0"
+          "NETBIRD_DNS_DOMAIN=${dnsDomain}"
+          "NETBIRD_DNS_UPSTREAM_FILE=${dnsUpstreamFile}"
+        ];
+        ExecStart = "${pkgs.bash}/bin/bash ${./netbird/dns-upstream.sh}";
+      };
+    };
+    # The address also changes while the client keeps running, so the check
+    # repeats; it does nothing until the address differs.
+    systemd.timers.netbird-dns-upstream = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "30s";
+        OnUnitActiveSec = "1min";
+        AccuracySec = "10s";
+      };
+    };
 
     services.netbird.relay = {
       enable = true;
