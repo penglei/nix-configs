@@ -29,6 +29,9 @@ free_pref_below() {
 
 lan_subnets() {
   ip -4 route show proto kernel scope link dev ${LAN_IFACE} | sed -nE 's/^([0-9.]+\/[0-9]+) .*/\1/p'
+  # NetBird peers reach sing-box through wt0 rather than the LAN, e.g. when
+  # this router is their exit node. Their addresses are in NetBird's range.
+  echo 100.64.0.0/10
 }
 
 # Ask the kernel what it asks of a LAN packet when the reverse-path check
