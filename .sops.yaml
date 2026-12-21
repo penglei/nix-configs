@@ -12,7 +12,6 @@ keys:
 - &router age15qecyeuqlwzm3vnw09zp0rdyhg3ehxnswmr5cymyettmvmqswf5sk2la8k #ssh host key
 - &cloud-dev age1206pqfkfssgm7t5q9dqr389sddtzxhypr50q3e89ew6nrqdsgdgs08f77g #ssh host key
 - &tart-vm age1m74530dv7fpjuyg90fktwnly8vm9r8h7amq6rnlys2408k599fjq2c8qx8 #ssh host key
-# - &utm-vm age18dj4cksrurn7qfetmqr70psz68fgaruf02xam3yl2veje8rr654q5rtrep #ssh host key
 creation_rules:
 - path_regex: secrets/secrets.yaml$
   key_groups:
