@@ -1,6 +1,5 @@
-# NetBird's control plane (management, signal, relay) behind one TLS port.
-# The ISP blocks inbound 80/443, so everything is multiplexed on 21529 with a
-# Let's Encrypt certificate proven over DNS (security.acme below).
+# NetBird's control plane (management, signal, relay) behind the router's TLS
+# entry point (services/nginx.nix): nginx routes the paths below to it.
 # The router is a peer too, through ../../modules/netbird-client.nix.
 {
   config,
@@ -10,8 +9,8 @@
 }:
 
 let
-  cfg = config.netbird;
-  inherit (cfg) domain port;
+  # The addresses the control plane advertises to peers live on the entry point.
+  inherit (config.entry) domain port;
 
   secret = name: config.sops.secrets."netbird/${name}".path;
   base = "https://${domain}:${toString port}";
@@ -31,44 +30,13 @@ in
 {
   imports = [ ../../modules/netbird-client.nix ];
 
-  options.netbird = with lib; {
-    domain = mkOption { type = types.str; };
-    port = mkOption { type = types.port; };
-  };
-
   config = {
-    netbird.domain = "pltt.ybyte.org";
-    netbird.port = 21529;
-
     sops-keys = [
-      "netbird/acme-credentials"
       "netbird/relay-auth-secret"
       "netbird/datastore-key"
       "netbird/idp-session-key"
       "netbird/setup-key"
     ];
-
-    # The domain is hosted at DNSPod, reached through the Tencent Cloud API;
-    # the credentials are the two TENCENTCLOUD_* variables lego reads. The
-    # certificate services run as the acme user and read the file themselves.
-    security.acme = {
-      acceptTerms = true;
-      defaults.email = "lambit@qq.com";
-      certs.${domain} = {
-        dnsProvider = "tencentcloud";
-        environmentFile = secret "acme-credentials";
-        # lego asks the system's resolvers about the challenge name before it
-        # creates the record. "No such name" is then cached for the zone's
-        # 180 s minimum, longer than lego waits, so the lookup never turns
-        # positive; Let's Encrypt verifies against the authoritative servers
-        # itself, and lego still checks those.
-        extraLegoFlags = [ "--dns.propagation.disable-rns" ];
-        # nginx runs as its own user and reads the key.
-        group = "nginx";
-        reloadServices = [ "nginx.service" ];
-      };
-    };
-    sops.secrets."netbird/acme-credentials".owner = "acme";
 
     services.netbird.server = {
       enable = true;
@@ -203,24 +171,9 @@ in
     };
 
     services.nginx = {
-      enable = true;
+      # The entry point owns the listener and the certificate (nginx.nix);
+      # this is what NetBird serves under its name.
       virtualHosts.${domain} = {
-        # The ssl settings are only emitted for a vhost marked as SSL.
-        onlySSL = true;
-        http3 = false;
-        listen = [
-          {
-            addr = "0.0.0.0";
-            port = cfg.port;
-            ssl = true;
-          }
-          {
-            addr = "[::]";
-            port = cfg.port;
-            ssl = true;
-          }
-        ];
-        useACMEHost = domain;
         # Everything not matched below is the dashboard's static files.
         root = config.services.netbird.server.dashboard.finalDrv;
         # gRPC and the relay keep their connections open for days.
@@ -262,9 +215,8 @@ in
       };
     };
 
-    networking.firewall = {
-      allowedTCPPorts = [ cfg.port ];
-      allowedUDPPorts = [ 3478 ];
-    };
+    # The relay's STUN port; peers reach everything else through the entry
+    # point's TCP port.
+    networking.firewall.allowedUDPPorts = [ 3478 ];
   };
 }

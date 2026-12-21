@@ -32,6 +32,7 @@
     ./services/sing-box.nix
     ./services/p2p.nix
     ./services/ddns.nix
+    ./services/nginx.nix # the TLS entry point the services publish their paths on
     ./services/netbird.nix
   ];
 
