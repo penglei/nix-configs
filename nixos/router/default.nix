@@ -44,6 +44,7 @@
     iotop
     bottom
     htop
+    jq
   ];
 
   #disable network scripting configuration

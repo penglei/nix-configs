@@ -81,6 +81,7 @@
     podman
     iotop
     iftop
+    jq
 
     unzip
   ];
