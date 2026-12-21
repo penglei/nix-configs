@@ -58,6 +58,7 @@ let
       '';
   PPPoEDNSServersFile = "/var/lib/pppoe/dns-servers";
   proxiesSecret = config.sops.secrets."sing-box/proxies".path;
+  tproxy = import ./sing-box/tproxy.nix;
 in
 {
 
@@ -129,6 +130,14 @@ in
       ${./sing-box/hack/intercept.sh} start
     '';
     serviceConfig = {
+      # What hack/intercept.sh needs from the static ruleset and the network
+      # configuration; the script has no defaults for these.
+      Environment = [
+        "PROXY_FWMARK=${tproxy.fwmark}"
+        "PROXY_NFTABLE=${tproxy.nftable}"
+        "FALLBACK_CHAIN=${tproxy.fallbackChain}"
+        "LAN_IFACE=${config.netaddr.iface.lan.name}"
+      ];
       StateDirectory = "sing-box";
       StateDirectoryMode = "0700";
       RuntimeDirectory = "sing-box";

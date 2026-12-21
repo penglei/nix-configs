@@ -1,13 +1,15 @@
 { lib, config, ... }:
 let
+  tproxy = import ./sing-box/tproxy.nix;
   readAsElements = f:
     builtins.concatStringsSep "," (builtins.filter (s: s != "")
       (lib.strings.splitString "\n" (builtins.readFile f)));
   chnroute = readAsElements ./data/chnroute.txt;
   chnroute6 = readAsElements ./data/chnroute6.txt;
 
-  TPROXY_PORT = "21012";
-  PROXY_FWMARK = "0x77";
+  TPROXY_PORT = tproxy.port;
+  PROXY_FWMARK = tproxy.fwmark;
+  FALLBACK_CHAIN = tproxy.fallbackChain;
   OUT_INTERFACE = config.netaddr.iface.wan.name; # pppoe-wan
 
 in {
@@ -91,7 +93,7 @@ in {
 
         # Empty unless sing-box is down: hack/intercept.sh then adds a single
         # `accept` so the packets about to be tproxy'd are forwarded directly.
-        chain sing-box-down {
+        chain ${FALLBACK_CHAIN} {
         }
 
         #nftables tips:

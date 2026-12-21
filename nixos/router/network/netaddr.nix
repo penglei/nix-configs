@@ -89,6 +89,7 @@ in {
         default = {
           wan.nic = "br-wan";
           wan.name = "pppoe-wan";
+          lan.name = "br-lan";
         };
       };
     };
