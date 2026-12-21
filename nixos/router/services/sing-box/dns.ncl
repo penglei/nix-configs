@@ -55,13 +55,15 @@ fun value =>
       # 3. 国外域名直接去国外解析，不先问国内 dns，否则每个国外域名都会先以
       # 明文发给运营商一次。abroad-dns 的 detour 是 select-dns，所以解析跟着
       # 当前线路走。
-      # 国外域名不返回 IPv6：IPv6 线路到不了任何 IPv6 目标，机场节点对每条
-      # IPv6 连接都在 TLS 握手时回 reset。回一个空应答，让客户端用 IPv4，
-      # 而不是拿到一个代理连不上的地址。国内域名走不到这条规则，保留 IPv6。
+      # 国外域名不返回 IPv6：机场节点连 Cloudflare 的 IPv6 目标时，TLS 握手
+      # 一开始连接就被对端关闭。回一个空应答，让客户端用 IPv4，而不是拿到一
+      # 个代理连不上的地址。国内域名走不到这条规则，保留 IPv6。
+      # HTTPS 记录也要回空：iOS 会查询它，并直接用其中的 ipv6hint 连 IPv6，
+      # 不需要 AAAA。
       # AAAA 的规则要排在路由规则之前，否则 AAAA 查询先被路由到 abroad-dns。
       {
         rule_set = ["gfw-list", "site-proxy", "geosite-geolocation-!cn"],
-        query_type = "AAAA",
+        query_type = ["AAAA", "HTTPS"],
         action = "predefined",
         rcode = "NOERROR",
       },
@@ -86,9 +88,9 @@ fun value =>
       },
 
       # Everything still unmatched ends up abroad, and those domains get no IPv6
-      # either, for the reason given above.
+      # or HTTPS record either, for the reason given above.
       {
-        query_type = "AAAA",
+        query_type = ["AAAA", "HTTPS"],
         action = "predefined",
         rcode = "NOERROR",
       },
