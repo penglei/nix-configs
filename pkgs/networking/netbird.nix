@@ -4,8 +4,7 @@
 # dashboard is a separate release and is upgraded on its own.
 #
 # Versions and hashes are the ones upstream nixpkgs carries for these releases.
-# netbird-ui (the desktop client) is left alone: it needs a matching pnpm
-# dependency hash, and nothing here builds it.
+# netbird-ui (the desktop client) is left alone(we needn't it).
 { lib, fetchFromGitHub }:
 
 let
@@ -34,10 +33,15 @@ final: prev: {
   netbird-dashboard = prev.netbird-dashboard.overrideAttrs (old: {
     version = dashboardVersion;
     src = dashboardSrc;
-    npmDepsHash = "sha256-Ug+WBL8kJPwovcx9yKwu3f1m6239Vp7wVHbzY3Gg1Fw=";
-    # Upstream dropped this flag for 2.103.1; the hash above is for the
-    # dependency tree npm resolves without it.
+    # Upstream dropped --legacy-peer-deps for 2.103.1; the hash below is for
+    # the dependency tree npm resolves without it.
     npmFlags = [ ];
     env.NEXT_PUBLIC_DASHBOARD_VERSION = dashboardVersion;
+    # The dependency cache is a fixed-output derivation built before
+    # overrideAttrs runs, so it has to be pointed at the new source itself.
+    npmDeps = old.npmDeps.overrideAttrs {
+      src = dashboardSrc;
+      outputHash = "sha256-Ug+WBL8kJPwovcx9yKwu3f1m6239Vp7wVHbzY3Gg1Fw=";
+    };
   });
 }
