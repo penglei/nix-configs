@@ -155,9 +155,9 @@ in
     systemd.services.netbird-dns-upstream = {
       description = "Point dnsmasq at the NetBird client's DNS server";
       after = [ "netbird.service" ];
+      path = with pkgs; [ iproute2 systemd coreutils gnused ];
       serviceConfig = {
         Type = "oneshot";
-        path = with pkgs; [ iproute2 systemd coreutils gnused ];
         Environment = [
           "NETBIRD_IFACE=wt0"
           "NETBIRD_DNS_DOMAIN=${dnsDomain}"
