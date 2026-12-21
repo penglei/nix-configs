@@ -2,6 +2,7 @@
   hostname,
   lib,
   pkgs,
+  config,
   ...
 }:
 {
@@ -25,8 +26,15 @@
     enable = true;
     managementUrl = "https://pltt.ybyte.org:21529";
     hostname = "cloud-dev";
-    # Installed by hand: this host does not decrypt the repository's secrets.
-    setupKeyFile = "/etc/netbird/setup-key";
+    # From sops, decrypted at boot from this host's own secrets file.
+    setupKeyFile = config.sops.secrets."netbird/setup-key".path;
+  };
+  # This host's key (derived from its ssh host key) opens cloud-dev.yaml and
+  # nothing else, so it never gets the repository's other secrets. They are
+  # decrypted when the system is activated, before any service starts.
+  sops = {
+    defaultSopsFile = ../secrets/cloud-dev.yaml;
+    secrets."netbird/setup-key" = { };
   };
   # To select the home network's routes (the LAN behind the router).
   services.netbird.useRoutingFeatures = "client";
