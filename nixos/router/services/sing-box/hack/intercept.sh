@@ -66,7 +66,9 @@ start_intercept() {
 
   #  [family] [action][type][ gateway ] [table]
   ip -4 route replace local default dev lo table ${PROXY_ROUTE_TABLE}
-  if ! (ip -4 rule show | grep -q ${PROXY_ROUTE_TABLE}); then
+  # Matched exactly: another rule may hold the table's number in its text
+  # (e.g. "to 100.64.0.0/10 lookup main").
+  if ! (ip -4 rule show | grep -qE "fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}\$"); then
     ip -4 rule add from all fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}
   fi
 
@@ -89,7 +91,7 @@ start_intercept() {
   fi
 
   ip -6 route replace local default dev lo table ${PROXY_ROUTE_TABLE}
-  if ! (ip -6 rule show | grep -q ${PROXY_ROUTE_TABLE}); then
+  if ! (ip -6 rule show | grep -qE "fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}\$"); then
     ip -6 rule add from all fwmark ${PROXY_FWMARK} lookup ${PROXY_ROUTE_TABLE}
   fi
 
