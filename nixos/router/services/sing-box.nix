@@ -60,6 +60,7 @@ let
   PPPoEDNSServersFile = "/var/lib/pppoe/dns-servers";
   proxiesSecret = config.sops.secrets."sing-box/proxies".path;
   tproxy = import ./sing-box/tproxy.nix;
+  ports = import ./sing-box/ports.nix;
 in
 {
 
@@ -80,6 +81,23 @@ in
   };
 
   environment.systemPackages = [ pkgs.sing-box-prebuilt ];
+
+  # The dashboard on the LAN's plain HTTP port, as http://<router>/sing-box/.
+  # sing-box serves the page under /dashboard/; the page links its files
+  # relatively, so it works from under a path of its own. The page's API calls
+  # go to the origin's root whatever path the page is at, so that path is sent
+  # on from the root as well.
+  services.nginx.virtualHosts."_" = {
+    locations."= /sing-box".extraConfig = "return 301 /sing-box/;";
+    locations."/daemon.StartedService/" = {
+      proxyPass = "http://${config.netaddr.ipv4.gateway}:${toString ports.dashboard}/daemon.StartedService/";
+      # The API streams its answers.
+      extraConfig = "proxy_buffering off;";
+    };
+    locations."/sing-box/" = {
+      proxyPass = "http://${config.netaddr.ipv4.gateway}:${toString ports.dashboard}/dashboard/";
+    };
+  };
 
   systemd.packages = [
     pkgs.sing-box-prebuilt

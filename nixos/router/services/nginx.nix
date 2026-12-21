@@ -1,10 +1,16 @@
-# The router's TLS entry point: one nginx port on which services are told
-# apart by their host name, each at the root of its own name. The ISP blocks
-# inbound 80/443, so the port is a custom one.
+# The router's entry points, split by how they are reached:
+#
+# - A TLS port (6443), on which services are told apart by their host name,
+#   each at the root of its own name. The ISP blocks inbound 80/443, so the
+#   port is a custom one.
+# - Plain HTTP on 80 for any host name, for the LAN only: pages of the LAN
+#   services under their own path. The firewall keeps it from the WAN whatever
+#   the ISP does with the port.
 #
 # A service takes a host name here (`entry.hosts`) and adds to
-# `services.nginx.virtualHosts.<name>` what it serves there. The listener, the
-# certificate and the firewall rule are decided here.
+# `services.nginx.virtualHosts.<name>` what it serves there; the pages on 80
+# go into the vhost named `_`. The listener, the certificate and the firewall
+# rule are decided here.
 { lib, config, ... }:
 
 let
@@ -16,6 +22,11 @@ in
     port = mkOption {
       type = types.port;
       description = "The port the entry point is reached on from outside.";
+    };
+    lanHttpPort = mkOption {
+      type = types.port;
+      default = 80;
+      description = "The plain HTTP port the LAN reaches the services' pages on; it is closed to the WAN.";
     };
     hosts = mkOption {
       type = types.attrsOf (types.submodule {
@@ -64,7 +75,23 @@ in
 
     services.nginx = {
       enable = true;
-      virtualHosts = lib.mapAttrs (name: host: {
+      virtualHosts = {
+        # The vhost every name on the plain port lands in.
+        "_" = {
+          default = true;
+          onlySSL = false;
+          listen = [
+            {
+              addr = "0.0.0.0";
+              port = cfg.lanHttpPort;
+            }
+            {
+              addr = "[::]";
+              port = cfg.lanHttpPort;
+            }
+          ];
+        };
+      } // lib.mapAttrs (name: host: {
         # The ssl settings are only emitted for a vhost marked as SSL.
         onlySSL = true;
         http3 = false;

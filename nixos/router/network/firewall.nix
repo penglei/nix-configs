@@ -18,9 +18,10 @@
     enable = true;
     logRefusedConnections = false;
     logRefusedPackets = false;
-    # sing-box's inbound for clients from outside.
+    # sing-box's inbound for clients from outside. Port 80 is for the LAN
+    # only (the services' pages): the ISP blocks it today, but it stays
+    # closed here whatever changes at the ISP.
     allowedTCPPorts = [
-      80
       443
       22
       (import ../services/sing-box/ports.nix).shadowtls
