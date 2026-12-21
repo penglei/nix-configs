@@ -57,6 +57,12 @@ in
       certs.${domain} = {
         dnsProvider = "tencentcloud";
         environmentFile = secret "acme-credentials";
+        # lego asks the system's resolvers about the challenge name before it
+        # creates the record. "No such name" is then cached for the zone's
+        # 180 s minimum, longer than lego waits, so the lookup never turns
+        # positive; Let's Encrypt verifies against the authoritative servers
+        # itself, and lego still checks those.
+        extraLegoFlags = [ "--dns.propagation.disable-rns" ];
         # nginx runs as its own user and reads the key.
         group = "nginx";
         reloadServices = [ "nginx.service" ];
