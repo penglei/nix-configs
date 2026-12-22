@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Disabled</key>
+	<false/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>netbird</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>while [ ! -x /Users/penglei/.nix-profile/bin/netbird ]; do sleep 1; done; exec /Users/penglei/.nix-profile/bin/netbird service run --log-level info --daemon-addr unix:///var/run/netbird.sock --log-file /Library/Logs/netbird.log</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>SessionCreate</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>/var/log/netbird.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/var/log/netbird.out.log</string>
+</dict>
+</plist>
