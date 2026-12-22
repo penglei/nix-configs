@@ -12,6 +12,11 @@ let
   FALLBACK_CHAIN = tproxy.fallbackChain;
   OUT_INTERFACE = config.netaddr.iface.wan.name; # pppoe-wan
 
+  # NetBird's packet marks, named as in client/net/fwmark.go of the netbird
+  # source: the base 0x1BD00 plus an offset that identifies the mark.
+  NETBIRD_PREROUTING_FWMARK_MASQUERADE = "0x1BD21";
+  NETBIRD_PREROUTING_FWMARK_MASQUERADE_RETURN = "0x1BD22";
+
 in {
   networking.nftables.tables = {
     "global-proxy" = {
@@ -109,8 +114,9 @@ in {
           #mangle hook 在conntrack之后执行，所以才能使用ct模块
           # Runs after NetBird's own prerouting mangle chain (priority mangle):
           # once this router is a routing peer, that chain marks the first
-          # packet of every new connection (0x1bd21 from wt0, 0x1bd22 from the
-          # LAN) for its masquerade rules, which would overwrite PROXY_FWMARK.
+          # packet of every new connection (its "masquerade" marks, for traffic
+          # from wt0 and from the LAN) for its masquerade rules, which would
+          # overwrite PROXY_FWMARK.
           type filter hook prerouting priority mangle + 10; policy accept;
 
           ct direction reply return
@@ -147,7 +153,7 @@ in {
           # that returned at the bypass rules above keep theirs, so traffic
           # forwarded straight out (e.g. from a NetBird exit node) is still
           # masqueraded by NetBird's rule.
-          meta l4proto { tcp, udp } meta mark { 0x00000000, 0x0001bd21, 0x0001bd22 } mark set ${PROXY_FWMARK} counter comment "packets through router(maybe lo,eth)"
+          meta l4proto { tcp, udp } meta mark { 0x00000000, ${NETBIRD_PREROUTING_FWMARK_MASQUERADE}, ${NETBIRD_PREROUTING_FWMARK_MASQUERADE_RETURN} } mark set ${PROXY_FWMARK} counter comment "packets through router(maybe lo,eth)"
           meta l4proto { tcp, udp } mark != ${PROXY_FWMARK} counter accept comment "ignore other mark packet"
 
           #must stay right before the tproxy rules, which are the only consumers
