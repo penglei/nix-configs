@@ -175,6 +175,9 @@
       stylua
       lua-language-server
 
+      ffmpeg
+      wabt
+
       #starlark
       # starlark-rust
       buildifier
