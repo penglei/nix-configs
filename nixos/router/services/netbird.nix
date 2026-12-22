@@ -36,6 +36,18 @@ let
   dnsDomain = "vnet.lan";
   # Where dnsmasq reads the address of the router's NetBird DNS server.
   dnsUpstreamFile = "/var/lib/dnsmasq/netbird-servers.conf";
+
+  # WebSocket upstream for the entry point. management and signal each serve
+  # their own /ws-proxy/ path on their gRPC port, so the browser client (a WASM
+  # peer) can reach them; /relay alone belongs to the relay.
+  wsProxy = port: ''
+    proxy_pass http://127.0.0.1:${toString port};
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1d;
+  '';
 in
 {
   imports = [ ../../modules/netbird-client.nix ];
@@ -58,6 +70,31 @@ in
       dashboard = {
         enable = true;
         managementServer = lib.mkForce base;
+        # The dashboard hardcodes "root" as the SSH dialog's default user, but
+        # our peers refuse privileged logins. Patch the built JS bundle instead:
+        # there is no setting for this, and --replace-fail makes a dashboard
+        # upgrade that renames the string fail the build rather than silently
+        # reverting to root.
+        package = pkgs.netbird-dashboard.overrideAttrs (prev: {
+          # The upstream derivation sets a custom installPhase string, which
+          # replaces stdenv's phase function and therefore never runs the
+          # postInstall hook, so append to that string instead.
+          installPhase = (prev.installPhase or "") + ''
+            files=$(grep -Rl '"Administrator":"root"' $out)
+            if [ -z "$files" ]; then
+              echo "dashboard bundle no longer contains the default SSH user" >&2
+              exit 1
+            fi
+            for f in $files; do
+              substituteInPlace "$f" \
+                --replace-fail '"Administrator":"root"' '"Administrator":"penglei"'
+            done
+            for f in $(grep -Rl 'placeholder:"root"' $out); do
+              substituteInPlace "$f" \
+                --replace-fail 'placeholder:"root"' 'placeholder:"penglei"'
+            done
+          '';
+        });
         settings = {
           AUTH_AUDIENCE = "netbird-dashboard";
           AUTH_CLIENT_ID = "netbird-dashboard";
@@ -207,15 +244,10 @@ in
       # dashboard's JavaScript, so unknown paths fall back to its entry page.
       locations = {
         "/".tryFiles = "$uri $uri.html $uri/ /index.html";
-        # The relay's WebSocket; plain HTTP upstream, TLS ends here.
-        "~ ^/(relay|ws-proxy/)".extraConfig = ''
-          proxy_pass http://127.0.0.1:${toString ports.relay};
-          proxy_http_version 1.1;
-          proxy_set_header Upgrade $http_upgrade;
-          proxy_set_header Connection "Upgrade";
-          proxy_set_header Host $host;
-          proxy_read_timeout 1d;
-        '';
+        # Plain HTTP upstreams, TLS ends here.
+        "= /ws-proxy/management".extraConfig = wsProxy ports.management;
+        "= /ws-proxy/signal".extraConfig = wsProxy ports.signal;
+        "= /relay".extraConfig = wsProxy ports.relay;
         "~ ^/signalexchange\\.SignalExchange/".extraConfig = ''
           grpc_pass grpc://127.0.0.1:${toString ports.signal};
           grpc_read_timeout 1d;
