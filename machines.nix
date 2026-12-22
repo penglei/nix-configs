@@ -24,7 +24,7 @@ let
         lld
         lldb_22
         llvm_22
-        nodejs
+        #nodejs
         perf
         postgresql
         procs

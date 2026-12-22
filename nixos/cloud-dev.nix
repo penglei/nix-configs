@@ -8,8 +8,8 @@
 {
 
   imports = [
-    ./modules/keeping.nix
-    ./modules/tat-agent.nix
+    # ./modules/keeping.nix
+    # ./modules/tat-agent.nix
     ./modules/netbird-client.nix
   ];
   fileSystems."/data" = {
