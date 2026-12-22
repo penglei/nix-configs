@@ -2,7 +2,7 @@ final: prev:
 let
   pkgs = final;
 in
-(import ./networking/netbird.nix { inherit (pkgs) lib fetchFromGitHub; }) final prev
+(import ./networking/netbird.nix { inherit (pkgs) lib fetchFromGitHub stdenv; }) final prev
 // (with pkgs;
 {
   # apple_sdk_extend.frameworks = let
