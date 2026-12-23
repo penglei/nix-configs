@@ -68,7 +68,10 @@ local grep_preview = {
 }
 
 require("snacks").setup({
-	notifier = { enabled = true },
+	-- Default level is TRACE ("all notifications are stored in history"), which
+	-- shows every debug/trace/info notify. WARN keeps real errors visible while
+	-- history (:lua Snacks.notifier.show_history()) still records everything.
+	notifier = { enabled = true, level = vim.log.levels.WARN },
 	input = { enabled = true },
 	toggle = { enabled = true },
 	image = {

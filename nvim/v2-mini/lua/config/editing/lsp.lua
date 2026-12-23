@@ -19,11 +19,28 @@ vim.api.nvim_create_user_command("LspRestart", function(args)
 end, { nargs = "?", desc = "Restart LSP server(s)" })
 
 -- `vim.lsp.config` only updates the config; `vim.lsp.enable` is what actually
--- auto-starts the server. Always call both so servers with custom opts attach.
+-- auto-starts the server (it registers a FileType autocmd). On nvim 0.12 every
+-- FileType event validates *all* enabled configs: a table cmd whose executable
+-- is missing logs `invalid "<name>" config` to lsp.log, and a function cmd
+-- (which bypasses that validation) notifies `Spawning language server ... failed`
+-- at WARN from vim.lsp.start. Only enable servers we can actually run; a server
+-- installed later is picked up on the next start (or :LspStart).
+local function_cmd_exes = {
+	jsonls = "vscode-json-language-server",
+	yamlls = "yaml-language-server",
+	html = "vscode-html-language-server",
+	jdtls = "jdtls",
+}
+
 local setup = function(name, opts)
 	if opts then
 		vim.lsp.config(name, opts)
 	end
+	local cfg = vim.lsp.config[name]
+	if not cfg then return end
+	local cmd = cfg.cmd
+	local exe = type(cmd) == "table" and cmd[1] or function_cmd_exes[name]
+	if exe and vim.fn.executable(exe) == 0 then return end
 	vim.lsp.enable(name)
 end
 

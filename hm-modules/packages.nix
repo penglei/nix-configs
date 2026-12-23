@@ -69,6 +69,16 @@
 
       mynixcleaner
 
+      ##editor (lsp) — needed on both Linux and Darwin.
+      # Keep the language servers out of the Darwin-only list below: cloud-dev
+      # is x86_64-linux, so anything there never reaches its PATH and nvim
+      # fails to spawn jsonls/bashls/html/nil_ls (notifications + lsp.log noise).
+      nil # nil-language-server
+      yaml-language-server
+      bash-language-server
+      typescript-language-server
+      vscode-langservers-extracted # HTML/CSS/JSON/ESLint language servers extracted from vscode
+
     ]
     ++ lib.optionals stdenvNoCC.hostPlatform.isDarwin [
       bashInteractive
@@ -140,15 +150,9 @@
 
       sqlite.out # for neovim telescope plugin
 
-      ##editor (lsp, dap, linter, formatter)
+      ##editor (dap, linter, formatter) — darwin-only
 
       nixfmt
-      nil # nil-language-server
-
-      yaml-language-server
-      bash-language-server
-      typescript-language-server
-      vscode-langservers-extracted # HTML/CSS/JSON/ESLint language servers extracted from
       prettier
       prettierd
       yamlfmt
