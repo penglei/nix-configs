@@ -13,38 +13,38 @@
 
 let
   version = "0.85.2";
-  src = fetchFromGitHub {
-    owner = "netbirdio";
-    repo = "netbird";
-    tag = "v${version}";
-    hash = "sha256-XNaP3e31k7KJhheHUU0s37l9INj3FRqK+N19H1hEYL8=";
-  };
 
-  # On macOS the client comes from our fork, which fix a bug:
-  # a reconnect to the management, signal or relay service follows the routing
-  # table unless its destination is routed into NetBird's own interface, the
-  # same way the first connection does. Without it the client never reconnects
-  # on a network that reaches the control plane only through another VPN.
-  darwinSrc = fetchFromGitHub {
+  # The source is our fork rather than the upstream tag: branch v0.85.2-dev is
+  # v0.85.2 plus two changes, for every platform.
+  # - The client keeps control-plane reconnects on the routing table's path on
+  #   macOS. Without it the client never reconnects on a network that reaches
+  #   the control plane only through another VPN.
+  # - NetBird SSH can be served on a port of its own (`netbird up
+  #   --ssh-server-port`), so it need not take over port 22.
+  src = fetchFromGitHub {
     owner = "penglei";
     repo = "netbird";
-    # Branch macos-control-plane-dialer.
-    rev = "afa2c720afb8d8a748a4c9f24fe50ef997c9efe1";
-    hash = "sha256-4nMkzkGNbyTanYCXVtcJsgmdCXk4eK53JDiv26cZx7M=";
+    # Branch v0.85.2-dev.
+    rev = "be9a862bddc4dca576d6df6c65907a646827e2ed";
+    hash = "sha256-q7gi4586+5cM9y84pLxoc61/A/RbhI9pT3MBAWRzIjg=";
   };
 
   dashboardVersion = "2.103.1";
+  # The dashboard also comes from our fork: branch v2.103.1-dev is v2.103.1
+  # plus one change, the SSH dialog defaults to port 22022, where NetBird's SSH
+  # server listens, instead of 22.
   dashboardSrc = fetchFromGitHub {
-    owner = "netbirdio";
+    owner = "penglei";
     repo = "dashboard";
-    rev = "v${dashboardVersion}";
-    hash = "sha256-kPblLs7W7jxwZ/dt+gQQr7jqW6zlaYjOpmdMmrKqFow=";
+    # Branch v2.103.1-dev.
+    rev = "d58450292ec9164b513bb57da764d30a14f5c137";
+    hash = "sha256-ziI2N2xUc+v4mIjJIn7lBFLC8ycdKlJlnL7Z2FGWO5k=";
   };
 in
 final: prev: {
   netbird = prev.netbird.overrideAttrs (old: {
     inherit version;
-    src = if stdenv.hostPlatform.isDarwin then darwinSrc else src;
+    inherit src;
     vendorHash = "sha256-HooQ/3G0dgKlLw8aBdF4hznLjBC8DxdVw/4HJH8WPIE=";
   });
 
