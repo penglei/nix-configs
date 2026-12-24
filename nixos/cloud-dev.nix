@@ -26,6 +26,8 @@
     enable = true;
     managementUrl = "https://vnet.ybyte.org:6443";
     hostname = "cloud-dev";
+    # This machine serves its own SSH on 22, so NetBird SSH answers elsewhere.
+    sshServerPort = 22022;
   };
   # To select the home network's routes (the LAN behind the router).
   services.netbird.useRoutingFeatures = "client";

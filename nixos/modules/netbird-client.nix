@@ -25,6 +25,18 @@ in
       default = { };
       description = "Extra NB_* variables for the daemon.";
     };
+
+    sshServerPort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      description = ''
+        Port NetBird's own SSH server is reachable on. With the default (null,
+        which is NetBird's port 22), enabling NetBird SSH makes the daemon
+        redirect port 22 on the NetBird address to it, replacing the machine's
+        own SSH server there. Another port leaves 22 alone.
+        Needs a client from our fork, branch v0.85.2-dev.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -36,6 +48,12 @@ in
         NB_HOSTNAME = cfg.hostname;
       }
       // cfg.environment;
+      # Written to /etc/netbird/config.d/50-nixos.json and merged into the
+      # daemon's config.json before every start, so it survives re-registrations.
+      # Left out when unset, so as not to override a port set by hand.
+      config = lib.optionalAttrs (cfg.sshServerPort != null) {
+        SSHServerPort = cfg.sshServerPort;
+      };
     };
   };
 }
