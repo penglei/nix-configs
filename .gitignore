@@ -5,3 +5,4 @@
 *-subscribe-*.txt
 /.direnv
 /result-router
+/.agents
