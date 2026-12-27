@@ -125,6 +125,14 @@ in
       rm -f ''${STATE_DIRECTORY}/rule_exts;
       ln -sf ${templates}/rule_exts $STATE_DIRECTORY/rule_exts
 
+      # ip-direct is read from the state directory so that the list can be
+      # edited on the router: edit $STATE_DIRECTORY/ip-direct.json, then
+      # `systemctl reload sing-box`. Seeded from the generation on a fresh
+      # install only; a deployment leaves the file alone. It is a local
+      # rule-set on purpose: a remote one is served from cache.db on reload
+      # and restart, and only fetched again when its update_interval is up.
+      [ -e $STATE_DIRECTORY/ip-direct.json ] || install -m 0600 ${templates}/rule_exts/ip-direct.json $STATE_DIRECTORY/
+
       dirty_lock_file="$STATE_DIRECTORY/dirty.lock"
       if [ -f "$dirty_lock_file" ]; then
         echo "$dirty_lock_file exist, config.json is not overrided."
@@ -176,7 +184,9 @@ in
       RestartSec = "10s";
       # sing-box re-reads the config files on SIGHUP and keeps the running
       # instance if the new config fails its check. preStart is not run, so the
-      # on-disk config must already be up to date before reloading.
+      # on-disk config must already be up to date before reloading. The local
+      # rule-sets are loaded again too, which is how an edit to ip-direct.json
+      # takes effect.
       ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
     };
     # ExecStopPost instead of ExecStop, so this also runs after a crash or a

@@ -112,8 +112,8 @@ in
     type = "selector",
     outbounds = [
       "line-airport",
-
       "line-kafka-california",
+      "line-kafka-cogent-calif",
 
       #chains
       "line-hk-alpha-via-airport",
@@ -128,7 +128,7 @@ in
     interrupt_exist_connections = false,
   },
 
-##relays {
+  ##relays {
   ##debug❯ ssh -o ProxyCommand='nc -X 5 -x "[::1]:21004" %h %p' x.x.x.x uname -a
   {
     tag = "line-hk-alpha-via-airport",
@@ -171,6 +171,12 @@ in
         enabled = true
       },
     },
+  },
+
+  # sops, and are merged into this object when the service starts.
+  {
+    tag = "line-kafka-cogent-calif",
+    type = "hysteria2",
   },
 
   #direct reference

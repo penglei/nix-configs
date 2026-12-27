@@ -27,7 +27,9 @@
     tag = "ip-direct",
     type = "local",
     format = "source",
-    path = "rule_exts/ip-direct.json"
+    # A file on the router rather than one of the generation's: the list is
+    # edited there (see ../sing-box.nix) and read again on reload.
+    path = "/var/lib/sing-box/ip-direct.json"
   },
 
   # Compiled by hack/build.sh. The lists and chnroute are the same files that

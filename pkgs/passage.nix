@@ -9,8 +9,8 @@ let
     value = fetchFromGitHub {
       owner = "penglei";
       repo = "passage";
-      rev = "a08ef1fefb1616bab3c4bea2991bb5acafe0f0f7";
-      sha256 = "sha256-xD8/VrBsFreVW2a1P2pZt6e+TTg0z8GnwGb5J3ffF04=";
+      rev = "732633a96dde5524720a6d715c02f1719c854457";
+      sha256 = "sha256-U3MQ/to/D2/kFmAkwiIfuVThbVKqU0ZsU+Pisb95ulw=";
     };
   }];
 in stdenv.mkDerivation {
