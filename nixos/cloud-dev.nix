@@ -11,6 +11,8 @@
     # ./modules/keeping.nix
     # ./modules/tat-agent.nix
     ./modules/netbird-client.nix
+
+    ./modules/sing-box-gateway.nix
   ];
   fileSystems."/data" = {
     device = "/dev/disk/by-label/data";
@@ -20,8 +22,6 @@
   boot.loader.timeout = 1;
   boot.kernelModules = [ "wireguard" ];
 
-  # A peer of the home NetBird network. Its control plane runs on the router,
-  # behind a certificate every client trusts on its own.
   netbird-client = {
     enable = true;
     managementUrl = "https://vnet.ybyte.org:6443";
@@ -29,8 +29,23 @@
     # This machine serves its own SSH on 22, so NetBird SSH answers elsewhere.
     sshServerPort = 22022;
   };
-  # To select the home network's routes (the LAN behind the router).
   services.netbird.useRoutingFeatures = "client";
+
+  sops.secrets = lib.genAttrs [ "gateway/profile" "gateway/proxies" ] (_: {
+    sopsFile = ../secrets/cloud-dev.yaml;
+    mode = "0400";
+    restartUnits = [ "sing-box-gateway.service" ];
+  });
+  sing-box-gateway = {
+    enable = true;
+    profile = config.sops.secrets."gateway/profile".path;
+    proxies = config.sops.secrets."gateway/proxies".path;
+    ruleSetDir = pkgs.callPackage ./router/services/sing-box-rule-sets.nix { };
+  };
+  systemd.services.sing-box-gateway = {
+    after = [ "netbird.service" ];
+    wants = [ "netbird.service" ];
+  };
 
   networking = {
     hostName = hostname;

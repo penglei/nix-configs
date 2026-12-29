@@ -26,10 +26,11 @@ creation_rules:
     - *hk-alpha
     - *tart-vm
 - path_regex: secrets/cloud-dev\.yaml$
+  # age only: sops-nix on cloud-dev decrypts with the key derived from its
+  # SSH host key, which is age; the YubiKey would be of no use there and
+  # would otherwise be needed every time this file is created or re-keyed.
   key_groups:
-  - pgp:
-    - *main
-    age:
+  - age:
     - *macos
     - *recovery
     - *cloud-dev
