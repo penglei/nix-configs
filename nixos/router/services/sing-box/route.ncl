@@ -79,6 +79,14 @@ in
       outbound = "out-direct"
     },
 
+    # The NetBird peers (in-shadowtls-netbird, handled by shadowsocks-netbird)
+    # go out by their own selector, whatever the domain: the point of that
+    # inbound is the line, not the split (see select-netbird).
+    {
+      inbound = "shadowsocks-netbird",
+      outbound = "select-netbird",
+    },
+
     #Clients coming in from outside (in-shadowtls, handled by shadowsocks-inner)
     #reached directly, and the rest is split the way the LAN's traffic is.
     {

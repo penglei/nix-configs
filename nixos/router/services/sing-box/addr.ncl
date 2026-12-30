@@ -7,6 +7,9 @@ fun value =>
     # WAN-side ShadowTLS inbound for clients outside, see inbounds.ncl.
     # 0 disables it.
     shadowtls = value.shadowtls_port,
+    # The ShadowTLS inbound for the NetBird peers, see inbounds.ncl.
+    # 0 disables it.
+    shadowtls_netbird = value.shadowtls_netbird_port,
     # A socks and http proxy on the router itself, see inbounds.ncl.
     mixed = value.mixed_port,
   }

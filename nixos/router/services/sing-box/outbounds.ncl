@@ -102,6 +102,22 @@ in
     default = "line-hk-alpha-via-airport",
     interrupt_exist_connections = false,
   },
+  # The NetBird peers' traffic, coming in by in-shadowtls-netbird. A line of
+  # its own: the hysteria2 node. A peer that can reach the node directly
+  # sends QUIC over NetBird, and on a relayed connection that stalls on the
+  # first loss; over this inbound the peer's traffic is TCP as far as this
+  # router, and QUIC only from here to the node, over the home line. The
+  # current line stays as the alternative.
+  {
+    tag = "select-netbird",
+    type = "selector",
+    outbounds = [
+      "line-hysteria2-node",
+      "current-line",
+    ],
+    default = "line-hysteria2-node",
+    interrupt_exist_connections = false,
+  },
 
   # The current line, chosen by hand. Every line is listed here: the
   # hand-maintained ones and the airport. out-direct is not a line: chosen
@@ -120,6 +136,9 @@ in
 
       #hk-alpha server
       "line-hk-alpha",
+
+      #hysteria2 node
+      "line-hysteria2-node",
 
       #no proxy
       "out-direct",
@@ -176,6 +195,16 @@ in
   # sops, and are merged into this object when the service starts.
   {
     tag = "line-kafka-cogent-calif",
+    type = "hysteria2",
+  },
+
+  # The hysteria2 node, reached over this router's own line. Only the
+  # protocol shape lives here: server, server_port, password and
+  # tls.server_name are in the "hysteria2-node" entry of the JSON document
+  # `sing-box/proxies` in sops, and are merged into this object when the
+  # service starts.
+  {
+    tag = "line-hysteria2-node",
     type = "hysteria2",
   },
 
