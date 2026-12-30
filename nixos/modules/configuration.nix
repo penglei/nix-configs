@@ -1,6 +1,6 @@
 { pkgs, lib, username, hostname, ... }:
 
-let default_ssh_auth_key = (import ../../config.nix).ssh.authorized_key;
+let inherit ((import ../../config.nix).ssh.publicKeys) yubikey;
 in {
 
   programs.neovim = {
@@ -26,14 +26,12 @@ in {
   users.users.${username} = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [ default_ssh_auth_key ];
+    openssh.authorizedKeys.keys = [ yubikey ];
     shell = pkgs.zsh;
   };
   programs.zsh.enable = true;
 
-  users.users.root = {
-    openssh.authorizedKeys.keys = [ default_ssh_auth_key ];
-  };
+  users.users.root.openssh.authorizedKeys.keys = [ yubikey ];
 
   security.sudo = {
     extraRules = [{

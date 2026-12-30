@@ -1,15 +1,16 @@
-{ pkgs, config, lib, ... }:
+{ config, lib, ... }:
 
-let key = (import ../../config.nix).ssh.authorized_key;
+let
+  inherit ((import ../../config.nix).ssh) publicKeys;
+  keys = [ publicKeys.yubikey ] ++ lib.optional (config.home.username == "penglei") publicKeys.short-term;
 in {
-  # home.file.".ssh/authorized_keys".text = key;
-
+  # Every activation replaces authorized_keys; grant access here, not by hand.
   home.activation.SetupAuthorizedSSHKeys =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-
-      mkdir -p $HOME/.ssh
-      $DRY_RUN_CMD  echo -n "${key}" > $HOME/.ssh/authorized_keys
-
+      if [[ ! -v DRY_RUN ]]; then
+        mkdir -p "$HOME/.ssh"
+        printf '%s\n' ${lib.escapeShellArgs keys} > "$HOME/.ssh/authorized_keys"
+      fi
     '';
 
   home.file.".ssh/config".text = ''

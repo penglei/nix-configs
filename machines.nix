@@ -101,6 +101,12 @@ in
       ./nixos/cloud
 
       ./nixos/cloud-dev.nix
+      # This grant is for this host only, not other machines using cloud-dev.nix.
+      {
+        users.users.penglei.openssh.authorizedKeys.keys = [
+          (import ./config.nix).ssh.publicKeys.short-term
+        ];
+      }
     ];
   };
 
