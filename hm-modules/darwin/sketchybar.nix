@@ -33,7 +33,6 @@
             "plugins/front_app.sh"
             "plugins/kitty_tabs.sh"
             "plugins/space.sh"
-            "plugins/window_title.sh"
             "plugins/yabai_space_label.sh"
             "plugins/yabai_space_state.sh"
             "plugins/yabai_window_state.sh"

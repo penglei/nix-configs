@@ -1,37 +1,8 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
-window="$(yabai -m query --windows --window)"
-
-window_state="unknown"
-if [ -n "$window" ]; then
-  if [ "$(jq -r '."is-floating"' <<<"$window")" = "true" ]; then
-    window_state="floating"
-  else
-    if [ "$(jq -r '."has-fullscreen-zoom"' <<<"$window")" = "true" ]; then
-      window_state="fullscreen"
-    else
-      window_state="windowed"
-    fi
-  fi
-fi
-
-label=""
-case "$window_state" in
-"fullscreen")
-  label=""
-  ;;
-"windowed")
-  label=""
-  ;;
-"unknown")
-  label=""
-  ;;
-"floating")
-  label=""
-  ;;
-esac
-sketchybar -m --set window_mode label="$label"
-
-#is_floating is-stickey is-topmost has-fullscreen-zoom
-
-#https://github.com/FelixKratz/SketchyBar/discussions/12#discussioncomment-1633997
+# No focused window (e.g. an empty space) is a normal state.
+label=$(yabai -m query --windows is-floating,has-fullscreen-zoom --window 2>/dev/null | jq -r '
+  if ."is-floating" then ""
+  elif ."has-fullscreen-zoom" then ""
+  else "" end')
+exec sketchybar --set window_mode label="${label:-}"

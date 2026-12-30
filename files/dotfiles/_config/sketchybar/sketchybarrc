@@ -5,11 +5,12 @@
 
 PLUGIN_DIR="$HOME/.config/sketchybar/plugins"
 
-# events
+# space_change and front_app_switched are native. Reserve title_change for
+# entering Kitty and changes to its tab count or selected tab.
 sketchybar -m --add event window_focus        \
-              --add event window_resize       \
+              --add event window_mode_change  \
               --add event title_change        \
-              --add event space_change        \
+              --add event kitty_leave         \
               --add event opacity_change      \
               --add event space_mode_change
 
@@ -56,11 +57,11 @@ SPACE_ICONS=("Ⅰ" "Ⅱ" "Ⅲ" "Ⅳ" "Ⅴ" "Ⅵ" "Ⅶ" "Ⅷ" "Ⅸ" "Ⅹ")
 # fall back to Monaco for Ⅰ/Ⅴ/Ⅹ and Helvetica for the rest, mixing two typefaces.
 for i in "${!SPACE_ICONS[@]}"
 do
-  sindex=$(($i+1))
+  sindex=$((i + 1))
   sketchybar --add space space.$sindex left                      \
              --set space.$sindex                                 \
                       associated_space=$sindex                   \
-                      icon=${SPACE_ICONS[i]}                     \
+                      icon="${SPACE_ICONS[i]}"                   \
                       icon.font="JuliaMono:Bold:17.0"            \
                       icon.padding_left=8                        \
                       icon.padding_right=8                       \
@@ -96,17 +97,17 @@ sketchybar -m \
            --set       window_opacity  script="$PLUGIN_DIR/yabai_windows_opacity.sh"                \
                                        click_script="skhd -k 'cmd + shift + alt - o'"               \
                                        background.padding_right=-10                                 \
-           --subscribe window_opacity  opacity_change window_focus space_change                     \
+           --subscribe window_opacity  opacity_change                                               \
            --add       item            space_mode left                                              \
            --set       space_mode      script="$PLUGIN_DIR/yabai_space_state.sh"                    \
                                        click_script="skhd -k 'shift + alt - b'"                     \
                                        background.padding_right=-10                                 \
-           --subscribe space_mode      window_focus window_resize space_change space_mode_change    \
+           --subscribe space_mode      space_change display_change space_mode_change                \
            --add       item            window_mode left                                             \
            --set       window_mode     script="$PLUGIN_DIR/yabai_window_state.sh"                   \
                                        click_script="skhd -k 'alt - m'"                             \
                                        background.padding_right=-5                                  \
-           --subscribe window_mode     window_focus window_resize space_change
+           --subscribe window_mode     window_focus window_mode_change space_change space_mode_change
 
 sketchybar --add item space_separator_2 left            \
            --set space_separator_2                      \
@@ -114,13 +115,13 @@ sketchybar --add item space_separator_2 left            \
                     background.padding_left=5           \
                     background.padding_right=0
 
-#### Window Title Item ####
-
-# WINDOW TITLE
-sketchybar -m --add item window_title left                                                  \
-              --set window_title script="$PLUGIN_DIR/window_title.sh" y_offset=0            \
-              --subscribe window_title window_focus front_app_switched space_change title_change
-
+# Keep the tab controller dormant while another app is in front.
+sketchybar --add item front_app left                                        \
+           --set front_app script="$PLUGIN_DIR/front_app.sh"                \
+           --subscribe front_app front_app_switched                         \
+           --add item kitty_tabs left                                       \
+           --set kitty_tabs drawing=off updates=off script="$PLUGIN_DIR/kitty_tabs.sh" \
+           --subscribe kitty_tabs title_change kitty_leave
 
 
 ##### Adding Right Items #####

@@ -1,8 +1,20 @@
-#!/usr/bin/env sh
+#!/bin/sh
 
-# Some events send additional information specific to the event in the $INFO
-# variable. E.g. the front_app_switched event sends the name of the newly
-# focused application in the $INFO variable:
-# https://felixkratz.github.io/SketchyBar/config/events#events-and-scripting
+# --update on initial load has no front_app_switched payload.
+case "$SENDER" in
+  front_app_switched) app=$INFO ;;
+  forced) app=$(/usr/bin/osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js') || exit 1 ;;
+  *) exit 0 ;;
+esac
+[ -n "$app" ] || exit 0
 
-sketchybar --set $NAME label="$INFO"
+# SketchyBar processes the batch in order. On exit only an enabled controller
+# receives kitty_leave; subsequent non-Kitty switches launch no tab scripts.
+case "$app" in
+  kitty|Kitty)
+    exec sketchybar --set "$NAME" label="$app" --set kitty_tabs updates=on --trigger title_change
+    ;;
+  *)
+    exec sketchybar --set "$NAME" label="$app" --trigger kitty_leave --set kitty_tabs updates=off
+    ;;
+esac

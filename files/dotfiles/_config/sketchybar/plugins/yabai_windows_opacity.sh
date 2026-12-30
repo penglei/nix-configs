@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 
-opacity=$(yabai -m query --windows | jq -r 'if any(.[]; .opacity < 1) then "on" else "off" end')
+opacity=$(yabai -m config window_opacity) || exit 1
 
 if [ "$opacity" = "on" ]; then
   sketchybar -m --set window_opacity label=""

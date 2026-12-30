@@ -1,105 +1,46 @@
 #!/usr/bin/env bash
 
-function render_kitty_tabs()
-{
+# The front_app item enables this controller only for Kitty. On --update,
+# front_app handles initialization, so ignore the controller's forced update.
+count=0
+case "$SENDER" in
+  title_change)
+    state="$HOME/.local/state/kitty/data.json"
+    [[ -r $state ]] || exit 0
+    # Read both values from the same atomic snapshot of the watcher file.
+    read -r count active < <(jq -r '[.curr_num_tabs, .curr_tab_index] | @tsv' "$state") || exit 0
+    [[ $count =~ ^[0-9]+$ && $active =~ ^[0-9]+$ ]] || exit 0
+    ;;
+  kitty_leave) ;;
+  *) exit 0 ;;
+esac
 
-  # ➀ ➁ ➂ ➃ ➄ ➅ ➆ ➇ ➈ ➉
-  # ⓵ ⓶ ⓷ ⓸ ⓹ ⓺ ⓻ ⓼ ⓽ ⑩ ⑪ ⑫ ⑬ ⑭ ⑮ ⑯ ⑰ ⑱ ⑲ ⑳
-  # ➊ ➋ ➌ ➍ ➎ ➏ ➐ ➑ ➒ ➓ ⓫ ⓬ ⓭ ⓮ ⓯ ⓰ ⓱ ⓲ ⓳ ⓴
-
-  local ICONS=("" "⓵" "⓶" "⓷" "⓸" "⓹" "⓺" "⓻" "⓼" "⓽" "⑩" "⑪" "⑫" "⑬" "⑭" "⑮" "⑯" "⑰" "⑱" "⑲" "⑳")
-  # BlACK_ICONS=("" "➊" "➋" "➌" "➍" "➎" "➏" "➐" "➑" "➒" "➓" "⓫" "⓬" "⓭" "⓮" "⓯" "⓰" "⓱" "⓲" "⓳" "⓴")
-
-  local tab_names=()
-  local set_args=(-m)
-  local curr_tab_index
-  local curr_num_tabs
-
-  curr_num_tabs=$(jq '.curr_num_tabs' < ~/.local/state/kitty/data.json)
-
-  if [ "$curr_num_tabs" -le 0 ]; then
-    return
+existing=$(sketchybar --query bar | jq -r '.items[] | select(test("^kitty_tab\\.[1-9][0-9]*$"))') || exit 1
+icons=("" ⓵ ⓶ ⓷ ⓸ ⓹ ⓺ ⓻ ⓼ ⓽ ⓾ ⑪ ⑫ ⑬ ⑭ ⑮ ⑯ ⑰ ⑱ ⑲ ⑳)
+args=()
+present=()
+for name in $existing; do
+  idx=${name#kitty_tab.}
+  present[idx]=1
+  if ((idx > count)); then args+=(--remove "$name"); fi
+done
+for ((i = 1; i <= count; i++)); do
+  name=kitty_tab.$i
+  if [[ -z ${present[i]} ]]; then
+    args+=(--add item "$name" left)
   fi
+  args+=(--set "$name" "icon=${icons[i]:-$i}")
+  if ((i == 1)); then args+=(icon.padding_left=10); fi
+  if ((i == active)); then
+    args+=("icon.font=MonaspiceNe Nerd Font:Bold:18.0" icon.color=0xffb2ebf2)
+  else
+    args+=("icon.font=MonaspiceNe Nerd Font:Bold:14.0" icon.color=0xffa3c6d4)
+  fi
+done
+((${#args[@]})) || exit 0
 
-  curr_tab_index=$(jq '.curr_tab_index' < ~/.local/state/kitty/data.json)
-
-  # 查询已存在的 kitty_tab.* items，做增量更新而非全量重建（避免闪烁）
-  local existing
-  existing=$(sketchybar --query bar 2>/dev/null | jq -r '.items[] | select(startswith("kitty_tab."))')
-
-  # for i in {1..$curr_num_tabs}; do
-  for i in $(seq 1 "$curr_num_tabs"); do
-
-    local font_size=14
-    # if [ $i -le 10 ];then
-    #   font_size=24
-    # fi
-
-    local icon=${ICONS[i]}
-
-    local tab_name=kitty_tab.$i
-    tab_names+=($tab_name)
-
-    # 仅在不存在时 add，已存在的直接 --set，避免销毁重建导致闪烁
-    if ! grep -qx "$tab_name" <<< "$existing"; then
-      set_args+=(--add item $tab_name left)
-    fi
-    set_args+=(--set $tab_name)
-
-    if [ "$i" == 1 ];then
-      set_args+=(icon.padding_left=10)
-    fi
-    if [ $i == $curr_num_tabs ];then
-      set_args+=(icon.padding_right=0)
-    fi
-
-    if [ $i == "$curr_tab_index" ];then
-      font_size=18
-      # icon=${ICONS[i]}
-      set_args+=("icon.color=0xffb2ebf2")
-      # set_args+=(y_offset=-1)
-    else
-      set_args+=("icon.color=0xffa3c6d4")
-      # icon=${BlACK_ICONS[i]}
-    fi
-
-    set_args+=(
-        icon.font="MonaspiceNe Nerd Font:Bold:$font_size"
-        label.font="MonaspiceNe Nerd Font:Bold:14.0"
-        icon=${icon}
-    )
-
-    # sketchybar "${set_args[@]}"
-    # sketchybar --add item kitty_tab.$i left                     \
-    #   --set kitty_tab.$i                                        \
-    #     icon.font="MonaspiceNe Nerd Font:Bold:$font_size"       \
-    #     label.font="MonaspiceNe Nerd Font:Bold:14.0"            \
-    #     icon=${icon} "${set_args[@]}"
-  done
-
-  # 移除超出 curr_num_tabs 的多余 item
-  for name in $existing; do
-    local idx=${name#kitty_tab.}
-    if [ "$idx" -gt "$curr_num_tabs" ] 2>/dev/null; then
-      set_args+=(--remove $name)
-    fi
-  done
-
-  sketchybar "${set_args[@]}"
-
-  # sketchybar --add bracket kitty_tabs                           \
-  #                 "${tab_names[@]}"                             \
-  #            --set kitty_tabs                                   \
-  #                 background.color=0xff1f7eb7                   \
-  #                 background.corner_radius=2                    \
-  #                 background.height=26
-
-}
-
-function clear_kitty_tabs() {
-  sketchybar --remove '/kitty_tab.[0-9]*/' || true
-}
-
-
-# 增量更新：add 缺失 / set 已有 / remove 多余，不再 clear+re-add
-render_kitty_tabs
+# A slow refresh must not recreate tabs after the user has already left Kitty.
+updates=$(sketchybar --query kitty_tabs | jq -r '.scripting.updates') || exit 1
+case "$SENDER:$updates" in
+  title_change:on|kitty_leave:off) exec sketchybar "${args[@]}" ;;
+esac

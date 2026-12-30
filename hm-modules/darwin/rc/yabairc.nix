@@ -106,14 +106,10 @@
   #${yabai} -m config external_bar all:0:$(sketchybar --query bar | jq -r '.height')
   ${yabai} -m config external_bar all:0:32
 
-  #listener can query window and space by:
-  #❯ yabai -m query --windows --window
-  #❯ yabai -m query --spaces --space
-  ${yabai} -m signal --add event=window_focused action="$HOME/.config/yabai/event.sh window_focused"
-  ${yabai} -m signal --add event=window_title_changed action="$HOME/.config/yabai/event.sh window_title_changed"
-  ${yabai} -m signal --add event=space_changed action="$HOME/.config/yabai/event.sh space_changed"
-  ${yabai} -m signal --add event=window_resized action="$HOME/.config/yabai/event.sh window_resized"
-  ${yabai} -m signal --add event=window_destroyed action="$HOME/.config/yabai/event.sh window_destroyed"
+  # Each signal forks a shell. Keep title and resize notifications out of this path.
+  # SketchyBar tracks app and space changes. Kitty reports tabs and skhd reports modes.
+  ${yabai} -m signal --add label=bar_focus event=window_focused action="exec sketchybar --trigger window_focus"
+  ${yabai} -m signal --add label=restore_focus event=window_destroyed action='exec "$HOME/.config/yabai/focus_space_window.sh"'
 
   echo "yabai configuration loaded.."
 ''

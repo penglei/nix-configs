@@ -13,6 +13,8 @@ let
   alacritty = "${pkgs.alacritty}/bin/alacritty";
   sketchybar = "${pkgs.sketchybar}/bin/sketchybar";
   jq = "${pkgs.jq}/bin/jq";
+  # A float toggle can succeed even when the following --grid fails on a tiled window.
+  refreshWindowMode = "${sketchybar} --trigger window_mode_change";
   # skhd aborts at startup while macOS Secure Keyboard Entry is held by another
   # process; KeepAlive turns that into a crash loop. Wait until it is released.
   skhd_launcher = pkgs.writeShellScript "skhd-launcher" ''
@@ -72,7 +74,7 @@ in
           lib.strings.escape [ "/" ] config.home.homeDirectory
         }\/.nix-profile\/bin:?/:/g' <<< $PATH); \
         open -na $HOME/Applications/Alacritty.app; sleep 0.03; \
-      fi && ${yabai} -m window --toggle float --grid 8:8:1:1:6:6
+      fi && ${yabai} -m window --toggle float --grid 8:8:1:1:6:6; ${refreshWindowMode}
 
     alt - return : \
       if [ \( $(ls ''${TMPDIR}Alacritty-*.sock 2>/dev/null | wc -l) -gt 0 \) -a \
@@ -145,11 +147,10 @@ in
     cmd - m : ${yabai} -m window --space adhoc
 
     # toggle window fullscreen zoom
-    alt - m : ${yabai} -m window --toggle zoom-fullscreen \
-              && ${sketchybar} -m --trigger window_resize &> /dev/null
+    alt - m : ${yabai} -m window --toggle zoom-fullscreen && ${refreshWindowMode}
 
     # toggle window native fullscreen
-    alt + shift - m : ${yabai} -m window --toggle native-fullscreen
+    alt + shift - m : ${yabai} -m window --toggle native-fullscreen && ${refreshWindowMode}
 
     # send window to space and follow focus
     alt + shift - backspace : ${yabai} -m window --space recent --focus
@@ -205,14 +206,14 @@ in
     #alt - e : ${yabai} -m window --toggle split
 
     #float / unfloat window and restore position
-    alt - t : ${yabai} -m window --toggle float --grid 8:8:1:1:6:6
+    alt - t : ${yabai} -m window --toggle float --grid 8:8:1:1:6:6; ${refreshWindowMode}
 
     # toggle sticky (show on all spaces)
-    alt - s : ${yabai} -m window --toggle sticky --toggle float --grid 8:8:3:0:5:6
+    alt - s : ${yabai} -m window --toggle sticky --toggle float --grid 8:8:3:0:5:6; ${refreshWindowMode}
 
     # # toggle opacity
     cmd + shift + alt - o : ${yabai} -m config window_opacity \
-              "$(${yabai} -m query --windows | ${jq} -r 'if any(.[]; .opacity < 1) then "off" else "on" end')" \
+              "$(if [ "$(${yabai} -m config window_opacity)" = on ]; then echo off; else echo on; fi)" \
               && ${sketchybar} -m --trigger opacity_change &> /dev/null
 
     # # toggle picture-in-picture
