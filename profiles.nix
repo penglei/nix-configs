@@ -33,6 +33,7 @@
       ./hm-modules/darwin/sops.nix
       ./hm-modules/darwin/netbird.nix
       ./hm-modules/darwin/launchd.nix
+      ./hm-modules/darwin/caddy.nix
       ./hm-modules/alacritty.nix
       ./hm-modules/rio.nix
       ./hm-modules/darwin/shiori.nix
